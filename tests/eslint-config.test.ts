@@ -39,6 +39,7 @@ test("hook mistakes are errors, and every React Compiler rule is on", async () =
   assert.ok(rules.includes("react-hooks/set-state-in-effect"), JSON.stringify(rules));
 
   const config = await eslint.calculateConfigForFile("src/app/page.tsx");
+  assert.ok(config, "src/app/page.tsx is linted");
   const off = Object.entries(config.rules ?? {})
     .filter(([name, setting]) => name.startsWith("react-hooks/") && [0, "off"].includes(Array.isArray(setting) ? setting[0] : setting))
     .map(([name]) => name)

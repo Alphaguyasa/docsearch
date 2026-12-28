@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "sh scripts/skip-deploy.sh",
   "crons": [{ "path": "/api/telegram/daily", "schedule": "0 3 * * *" }]
 }

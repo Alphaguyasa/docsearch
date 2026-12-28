@@ -28,13 +28,14 @@ test("dev and build use Next's default bundler", () => {
   assert.equal(scripts.build, "next build");
 });
 
-// ROADMAP 44: a CSP, report-only until production shows no violations.
-test("every page gets the report-only Content-Security-Policy", async () => {
+// ROADMAP 50: enforced, not report-only. A report-only header blocks nothing.
+test("every page gets the enforced Content-Security-Policy", async () => {
   const rules = (await nextConfig.headers?.()) ?? [];
   const all = rules.find((r) => r.source === "/:path*");
-  const csp = all?.headers.find((h) => h.key === "Content-Security-Policy-Report-Only")?.value;
+  const csp = all?.headers.find((h) => h.key === "Content-Security-Policy")?.value;
   assert.ok(csp, "the catch-all rule sends the CSP");
   assert.equal(csp, contentSecurityPolicy(false));
+  assert.ok(!all?.headers.some((h) => h.key === "Content-Security-Policy-Report-Only"));
 });
 
 test("the production policy allows only same-origin loads and no eval", () => {

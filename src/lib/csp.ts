@@ -1,6 +1,6 @@
 /**
- * The site's Content-Security-Policy, sent from next.config.ts (report-only for
- * now; see the comment there). Kept here so a test can read it for dev and prod.
+ * The site's Content-Security-Policy, sent from next.config.ts and enforced.
+ * Kept here so a test can read it for dev and prod.
  *
  * One directive per entry. Dev mode also needs eval and a websocket for React's
  * tooling and hot reload.

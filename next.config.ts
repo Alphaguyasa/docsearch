@@ -11,13 +11,11 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
-  // Report-only for now (ROADMAP 44): the browser logs what the policy would
-  // block and blocks nothing, so a missed source cannot break a page. Enforce it
-  // once production shows no violations. Scripts and styles need 'unsafe-inline'
-  // because Next streams inline bootstrap scripts (no nonces here) and the JSON-LD
-  // block is inline. Everything the site loads (fonts, paintings, the service
-  // worker, /api) is same-origin.
-  { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy() },
+  // Enforced since 2026-12-28, after two months of report-only (ROADMAP 44 and 50).
+  // Scripts and styles need 'unsafe-inline' because Next streams inline bootstrap
+  // scripts (no nonces here) and the JSON-LD block is inline. Everything the site
+  // loads (fonts, paintings, the service worker, /api) is same-origin.
+  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
 ];
 
 const nextConfig: NextConfig = {
