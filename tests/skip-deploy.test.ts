@@ -25,8 +25,8 @@ function commit(file: string): string {
   return git("rev-parse", "HEAD");
 }
 
-function decision(previous?: string): "skip" | "build" {
-  const env: NodeJS.ProcessEnv = { ...process.env, VERCEL_GIT_PREVIOUS_SHA: previous ?? "" };
+function decision(previous?: string, target = "production"): "skip" | "build" {
+  const env: NodeJS.ProcessEnv = { ...process.env, VERCEL_GIT_PREVIOUS_SHA: previous ?? "", VERCEL_ENV: target };
   const { status } = spawnSync("sh", [script], { cwd: repo, env });
   // Vercel knows two answers; anything else fails the deployment.
   assert.ok(status === 0 || status === 1, `exit ${status}`);
@@ -62,6 +62,13 @@ test("a bookkeeping commit on top does not hide a real one below it", () => {
 
 test("an unknown previous deployment builds", () => {
   assert.equal(decision("0123456789012345678901234567890123456789"), "build");
+});
+
+test("a preview is never built: it has no environment variables", () => {
+  const before = git("rev-parse", "HEAD");
+  commit("src/app/page.tsx");
+  assert.equal(decision(before, "preview"), "skip");
+  assert.equal(decision(before), "build");
 });
 
 test("Vercel runs the script", () => {
