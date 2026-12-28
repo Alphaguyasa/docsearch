@@ -2,16 +2,12 @@
  * The v4 actions run on Node 20, which GitHub deprecated on its runners, and
  * the data workflows built on Node 22 while CI tested on 24. Every workflow
  * now uses Node 24 actions and builds on the Node CI tests.
- *
- * deploy-not-alone.yml is left out until the red deploy (ROADMAP 28) is
- * settled, so that failure is diagnosed on an unchanged workflow.
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const DIR = ".github/workflows";
-const EXEMPT = new Set(["deploy-not-alone.yml"]);
 
 // The first major of each action that runs on Node 24.
 const MIN_MAJOR: Record<string, number> = {
@@ -22,7 +18,7 @@ const MIN_MAJOR: Record<string, number> = {
 };
 
 const workflows = readdirSync(DIR)
-  .filter((f) => f.endsWith(".yml") && !EXEMPT.has(f))
+  .filter((f) => f.endsWith(".yml"))
   .map((f) => ({ name: f, text: readFileSync(`${DIR}/${f}`, "utf8") }));
 
 test("there are workflows to check", () => {
