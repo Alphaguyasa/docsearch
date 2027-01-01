@@ -77,6 +77,37 @@ test("a person describing abuse done TO them is never tagged with a sin", () => 
   }
 });
 
+test("a word that only looks like a struggle brings up nobody", () => {
+  for (const m of [
+    "I feel quite lonely",
+    "I wore my yellow dress",
+    "I lie awake at night",
+    "My grandmother is lying in the hospital",
+    "I moved to Qatar for work",
+    "the temperature here",
+    "I turned on the radio",
+  ]) {
+    assert.deepEqual(matchTags(m), [], m);
+  }
+});
+
+test("the words themselves still count, in every form", () => {
+  for (const [m, tag] of [
+    ["I quit", "quitting"],
+    ["I keep quitting things", "quitting"],
+    ["He quits, and so do I", "quitting"],
+    ["I yell. All the time.", "anger"],
+    ["I lost my temper", "anger"],
+    ["I tell lies", "deceit"],
+    ["I lie", "deceit"],
+    ["I lied in bed with fever that I was fine", "deceit"],
+    ["I turned on my best friend", "betrayal"],
+    ["I chew qat every day", "addiction"],
+  ] as const) {
+    assert.ok(matchTags(m).includes(tag), `${m} -> ${matchTags(m).join()}`);
+  }
+});
+
 test("foldEthiopic unifies homophone letters", () => {
   assert.equal(foldEthiopic("ሠላም"), foldEthiopic("ሰላም"));
   assert.equal(foldEthiopic("ኀፍረት"), foldEthiopic("ሀፍረት"));
