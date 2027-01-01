@@ -33,7 +33,7 @@ export function CrisisCard({ crisis: sent, onBack }: { crisis: CrisisPayload; on
       <p className="font-serif text-[1.7rem] leading-snug sm:text-3xl">{crisis.message}</p>
 
       {phones.length > 0 && (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {phones.map((r) => (
             <li key={r.name}>
               <a

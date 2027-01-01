@@ -95,6 +95,8 @@ body {
   font-family: var(--font-sans);
   font-size: 15px;
   overflow-x: hidden;
+  /* Large text: a word too long for its box breaks, as what hangs over cannot be scrolled to. */
+  overflow-wrap: break-word;
 }
 
 :focus-visible {

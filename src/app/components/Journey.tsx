@@ -69,7 +69,7 @@ export function JourneyList() {
       >
         {tj.telegram}
       </a>
-      <ol className="mt-10 grid gap-3 sm:grid-cols-2">
+      <ol className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {JOURNEY.map((id, i) => {
           const x = nameOf(lang, id);
           const read = done.has(id);

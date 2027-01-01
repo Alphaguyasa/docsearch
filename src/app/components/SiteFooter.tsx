@@ -43,7 +43,7 @@ export async function SiteFooter() {
     <footer className="night relative overflow-hidden border-t border-border">
       <div className="candle-still pointer-events-none absolute inset-0 opacity-60" aria-hidden />
       <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16 sm:px-6 sm:pt-20">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_2fr]">
+        <div className="grid grid-cols-1 gap-12 md:grid-cols-[1.4fr_2fr]">
           <div>
             <Link
               href="/"
