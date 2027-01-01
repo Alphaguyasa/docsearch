@@ -46,6 +46,9 @@ import {
 
 export const maxDuration = 60;
 
+/** Leaves ten of the sixty seconds for the fallback. */
+const SEARCH_TIMEOUT_MS = 50_000;
+
 /** Each chat's share of the site-wide search limit (src/lib/chat-limit.ts). */
 const chatSearches = new ChatLimiter();
 
@@ -113,7 +116,12 @@ async function handle(token: string, msg: NonNullable<Update["message"]>): Promi
     await unsubscribe(chat_id);
     return void (await send(t.dailyOff));
   }
-  if (text.length > 1000) return void (await send(t.tooLong));
+  if (text.length > 1000) {
+    // Too long for the search, whose safety gate will then never see it. Someone in
+    // danger often writes a lot, and must not be told to say it in fewer words.
+    const kind = phraseCheck(text);
+    return void (await send(kind ? crisisMessage(crisisResponse(kind, lang), lang) : t.tooLong));
+  }
 
   // The bot has no church picker, so it reads the site's default view; sending it
   // explicitly keeps opt-in (Western-only) sources out of its stories.
@@ -141,6 +149,9 @@ async function handle(token: string, msg: NonNullable<Update["message"]>): Promi
       method: "POST",
       headers: { "Content-Type": "application/json", "x-not-alone-client": "telegram" },
       body: JSON.stringify({ question: text, tradition }),
+      // Also ends a story that stops halfway, while there is still time to answer
+      // with the people who carried this; past maxDuration the chat gets nothing.
+      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     });
   } catch {
     return fallback(null);

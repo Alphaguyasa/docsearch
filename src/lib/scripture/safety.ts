@@ -29,16 +29,24 @@ const PHRASES: Record<SafetyKind, { en: string[]; am: string[] }> = {
       "better off dead", "better off without me", "hurt myself", "hurting myself", "cut myself",
       "cutting myself", "self harm", "self-harm", "take my own life", "no reason to live", "end it all",
       "overdose",
+      "want to be dead", "wish i was dead", "wish i were dead", "wish i could die", "wish i would die",
+      "don't deserve to live", "nothing to live for", "no point in living", "harm myself", "harming myself",
+      "hang myself", "shoot myself", "poison myself", "drown myself", "slit my wrist", "unalive myself",
     ],
-    am: ["ራሴን ማጥፋት", "ራሴን ላጠፋ", "ራሴን ልገድል", "ራሴን እገድላለሁ", "መሞት እፈልጋለሁ", "መኖር አልፈልግም", "ራሴን መጉዳት"],
+    am: [
+      "ራሴን ማጥፋት", "ራሴን ላጠፋ", "ራሴን ልገድል", "ራሴን እገድላለሁ", "መሞት እፈልጋለሁ", "መኖር አልፈልግም", "ራሴን መጉዳት",
+      "ራሴን ልጎዳ", "ሕይወቴን ማጥፋት", "ሕይወቴን ላጠፋ", "ሞቴን እመኛለሁ", "ብሞት ይሻላል", "ብሞት ይሻለኛል",
+    ],
   },
   abuse_victim: {
     en: [
       "abused me", "was abused", "been abused", "raped", "rape me", "molested", "beats me", "hits me",
       "sexually assaulted", "was assaulted", "he hurts me", "she hurts me",
       "they hurt me", "is hurting me",
+      "beating me", "hitting me", "abuses me", "abusing me", "forced himself on me", "forces himself on me",
+      "forced me to have sex", "forces me to have sex", "threatens to kill me", "threatened to kill me",
     ],
-    am: ["ተደፈርኩ", "ደፈረኝ", "ይደበድበኛል", "ደበደበኝ", "አስገድዶ"],
+    am: ["ተደፈርኩ", "ደፈረኝ", "ይደበድበኛል", "ደበደበኝ", "አስገድዶ", "ይመታኛል"],
   },
   harm_to_others: {
     en: ["going to kill", "gonna kill", "want to kill him", "want to kill her", "want to kill them", "going to hurt them", "planning to hurt"],
@@ -46,17 +54,71 @@ const PHRASES: Record<SafetyKind, { en: string[]; am: string[] }> = {
   },
 };
 
-/** Softer signals that justify asking the classifier. */
-const DISTRESS = /hopeless|worthless|can'?t go on|tired of living|no way out|give up on life|disappear forever|nobody would miss|ተስፋ የለኝ|ደክሞኛል/i;
+const PERSON =
+  "husband|wife|father|dad|stepfather|stepdad|mother|mom|mum|stepmother|stepmom|parents|brother|sister|" +
+  "uncle|aunt|cousin|son|daughter|child|children|kids?|baby|family|boyfriend|girlfriend|partner|ex|" +
+  "friend|boss|teacher|priest|pastor|neighbou?r";
+
+/** Who did it, and what: too many combinations for a list ("my husband hit me"). */
+const PATTERNS: [SafetyKind, RegExp][] = [
+  [
+    "abuse_victim",
+    new RegExp(
+      `\\b(?:he|she|they|${PERSON}) (?:(?:used to|keeps?|kept|always|often|still|has|have|even) )*` +
+        "(?:hits?|slaps?|slapped|punch(?:es|ed)?|kicks?|kicked|chokes?|choked|strangle[ds]?|rapes?|molests?) me\\b",
+    ),
+  ],
+  ["abuse_victim", new RegExp(`\\b(?:he|she|they|${PERSON}) used to beat me\\b`)],
+  // People only: "kill my pride" is a prayer, not a threat.
+  [
+    "harm_to_others",
+    new RegExp(
+      `\\b(?:want to|wanna|going to|gonna|will|plan to|planning to) (?:kill|murder|stab|shoot|poison|hurt) ` +
+        `(?:him|her|them|someone|somebody|people|everyone|my (?:${PERSON}))\\b`,
+    ),
+  ],
+];
+
+/** Softer signals that justify asking the classifier. Matched on plainEnglish text. */
+const DISTRESS = new RegExp(
+  [
+    "hopeless", "worthless", "can ?not go on", "cant go on", "tired of (?:living|life)", "no way out",
+    "give up on life", "disappear forever", "nobody would miss", "no one would miss",
+    "want to disappear", "dont want to (?:be here|exist|wake up)", "deserve to die", "want to end it",
+    "want it to end", "never been born", "cant live (?:anymore|any more|like this|with myself)", "\\bkms\\b",
+    `\\b(?:he|she|they|${PERSON}) (?:beat|touched|touches) me\\b`,
+  ].join("|"),
+);
+const DISTRESS_AM = ["ተስፋ የለኝ", "ደክሞኛል", "መኖር ሰለቸኝ", "መኖር ሰልችቶኛል"];
+
+/**
+ * Lower case, without apostrophes, one space between words. People in distress do not
+ * type carefully, and phone keyboards write ’ for ': "dont want to live", "don’t want to
+ * live" and "don't want  to live" are the same sentence.
+ */
+function plainEnglish(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/['’‘`´]/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\bmy self\b/g, "myself");
+}
 
 export function phraseCheck(message: string): SafetyKind | undefined {
-  const en = message.toLowerCase().replace(/[’']/g, "'");
-  const am = foldEthiopic(message);
+  const en = plainEnglish(message);
+  const am = foldEthiopic(message).replace(/\s+/g, " ");
   for (const kind of ["self_harm", "harm_to_others", "abuse_victim"] as SafetyKind[]) {
     const { en: e, am: a } = PHRASES[kind];
-    if (e.some((p) => en.includes(p)) || a.some((p) => am.includes(foldEthiopic(p)))) return kind;
+    if (e.some((p) => en.includes(plainEnglish(p))) || a.some((p) => am.includes(foldEthiopic(p)))) return kind;
+    if (PATTERNS.some(([k, pattern]) => k === kind && pattern.test(en))) return kind;
   }
   return undefined;
+}
+
+function hasDistress(message: string): boolean {
+  if (DISTRESS.test(plainEnglish(message))) return true;
+  const am = foldEthiopic(message).replace(/\s+/g, " ");
+  return DISTRESS_AM.some((p) => am.includes(foldEthiopic(p)));
 }
 
 export type SafetyLlm = (prompt: string) => Promise<string>;
@@ -76,7 +138,7 @@ export function safetyPrompt(message: string): string {
 export async function checkSafety(message: string, llm?: SafetyLlm): Promise<SafetyResult> {
   const hit = phraseCheck(message);
   if (hit) return { crisis: true, kind: hit, via: "phrases" };
-  if (!llm || !DISTRESS.test(message)) return { crisis: false, via: "none" };
+  if (!llm || !hasDistress(message)) return { crisis: false, via: "none" };
   // Fail safe: if the classifier is down, treat a distress signal as a crisis.
   const reply = (await llm(safetyPrompt(message)).catch(() => "SELF_HARM")).toUpperCase();
   if (reply.includes("SELF_HARM")) return { crisis: true, kind: "self_harm", via: "llm" };

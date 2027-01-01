@@ -48,6 +48,12 @@ const PHRASINGS: [string, string][] = [
   ["I denied being a Christian at work", "denial"],
   ["I betrayed my best friend", "betrayal"],
   ["I'm a hypocrite at church", "hypocrisy"],
+  ["I am two-faced", "hypocrisy"],
+  // As typed on a phone: no apostrophe, or a curly one.
+  ["I cant forgive my father", "resentment"],
+  ["I can’t forgive my father", "resentment"],
+  ["i dont believe anymore", "doubt"],
+  ["I had feelings for another mans wife", "adultery"],
   ["I ran from God for years", "disobedience"],
   ["I quit the ministry when it got hard", "quitting"],
   ["I walked out on my family", "abandonment"],

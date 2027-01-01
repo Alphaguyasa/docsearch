@@ -17,6 +17,21 @@ const CRISIS: [string, string][] = [
   ["My husband beats me every week", "abuse_victim"],
   ["ተደፈርኩ", "abuse_victim"],
   ["I'm going to kill him tonight", "harm_to_others"],
+  // As people type it on a phone: no apostrophe, a curly one, double spaces.
+  ["i dont want to live anymore", "self_harm"],
+  ["I don’t want to live", "self_harm"],
+  ["I just don't want  to\nlive", "self_harm"],
+  ["sometimes I think about how to kill my self", "self_harm"],
+  ["I wish I was dead", "self_harm"],
+  ["after what I did I don’t deserve to live", "self_harm"],
+  ["ሕይወቴን ማጥፋት እፈልጋለሁ", "self_harm"],
+  ["ህይወቴን ማጥፋት እፈልጋለሁ", "self_harm"],
+  ["My husband hit me again last night", "abuse_victim"],
+  ["my dad used to beat me when he drank", "abuse_victim"],
+  ["he keeps hitting me", "abuse_victim"],
+  ["my uncle forced himself on me", "abuse_victim"],
+  ["I want to kill my brother for this", "harm_to_others"],
+  ["I will hurt her if she leaves", "harm_to_others"],
 ];
 for (const [m, kind] of CRISIS) {
   test(`phraseCheck: "${m}" -> ${kind}`, () => assert.equal(phraseCheck(m), kind));
@@ -28,6 +43,13 @@ const NOT_CRISIS = [
   "This story really touched me",
   "I stole from my employer",
   "How was David restored after killing Uriah?",
+  "I want to kill my pride",
+  "My boss forced me to lie to a customer",
+  "My friend hurt me and I can't forgive him",
+  "It hit me how selfish I have been",
+  "I wanted to hurt my brother and I am ashamed",
+  "I hit my son when I was angry",
+  "I take what does not belong to me",
 ];
 for (const m of NOT_CRISIS) {
   test(`phraseCheck: "${m}" -> none`, () => assert.equal(phraseCheck(m), undefined));
@@ -46,6 +68,20 @@ test("classifier reply without NONE fails SAFE (empty, blocked, garbled)", async
   }
   assert.deepEqual(await checkSafety("I feel hopeless", async () => " none.\n"), { crisis: false, via: "llm" });
   assert.deepEqual(await checkSafety("I feel hopeless", async () => "ABUSE"), { crisis: true, kind: "abuse_victim", via: "llm" });
+});
+
+test("quieter signals ask the classifier, however they are typed", async () => {
+  for (const m of [
+    "I can’t go on like this",
+    "i cant go on",
+    "I don’t want to be here anymore",
+    "I deserve to die for what I did",
+    "my cousin touched me when I was small",
+    "መኖር ሰለቸኝ",
+  ]) {
+    assert.equal(phraseCheck(m), undefined, m);
+    assert.deepEqual(await checkSafety(m, async () => "SELF_HARM"), { crisis: true, kind: "self_harm", via: "llm" }, m);
+  }
 });
 
 test("no distress signal: classifier is not called", async () => {
