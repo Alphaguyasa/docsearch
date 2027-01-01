@@ -7,8 +7,9 @@
  * resources first.
  *
  * Pass 1: phrase lists (English + Amharic, homophone-folded). Pass 2: only for
- * messages with softer distress signals, one constrained LLM call. The LLM can
- * escalate to crisis but never downgrade a phrase-list hit.
+ * messages with softer distress signals, or in a language the lists do not know
+ * (Afaan Oromo, Amharic typed in Latin letters), one constrained LLM call. The LLM
+ * can escalate to crisis but never downgrade a phrase-list hit.
  */
 import resources from "../../../data/crisis-resources.json";
 import { foldEthiopic } from "./struggle";
@@ -98,8 +99,32 @@ const DISTRESS = new RegExp(
     `\\b(?:he|she|they|${PERSON}) (?:beat|touched|touches) me\\b`,
     "\\bwas touched (?:as a|when i was|inappropriately)",
     `\\bwant to (?:beat|hit) (?:him|her|them|my (?:${PERSON}))\\b`,
+    // Afaan Oromo: kill oneself, want to die, do not want to live, he beats or rapes me.
+    "\\bof ajj?ee[sf]", "\\bduu?uu?n? (?:nan |nin )?barbaad", "\\bjiraachuu (?:hin|ni?n hin) barbaad",
+    "\\blubbuu (?:koo|kiyya) (?:balleess|baas|galaaf)", "\\bna (?:reeb|rukut|gudeed)",
+    // Amharic in Latin letters: kill myself, want to die, do not want to live.
+    "\\bi?rasen (?:ma|le?ma|la|le)(?:tt?fat|tt?efa|gdel|gedel|gdl)", "\\b(?:me)?mot efel+[ie]?gal+e", "\\bmenor al?fel+[ie]?g",
   ].join("|"),
 );
+
+/**
+ * Everyday English words, without those that Afaan Oromo, Amharic in Latin letters or
+ * other languages also use ("of" is "oneself", "an" is "I", "new" is "is").
+ */
+const COMMON_ENGLISH = new RegExp(
+  "\\b(?:the|and|to|is|are|was|were|am|i|im|ive|my|myself|you|your|he|she|they|them|it|its|this|that|these|" +
+    "what|how|why|when|who|with|without|from|for|about|after|have|has|had|not|dont|cant|did|do|does|been|" +
+    "but|because|like|feel|feeling|keep|want|know|think|god|people|bible|sin|always|never|someone)\\b",
+);
+
+/** A sentence the phrase lists cannot judge: neither recognisably English nor in Ethiopic letters. */
+function isOtherLanguage(message: string): boolean {
+  if (/\p{Script=Ethiopic}/u.test(message)) return false;
+  const text = plainEnglish(message);
+  const words = text.match(/\p{L}+/gu) ?? [];
+  if (/[^\P{L}\p{Script=Latin}]/u.test(text)) return true;
+  return words.length >= 2 && !COMMON_ENGLISH.test(text);
+}
 const DISTRESS_AM = new RegExp(
   foldEthiopic(
     [
@@ -147,7 +172,8 @@ export type SafetyLlm = (prompt: string) => Promise<string>;
 
 export function safetyPrompt(message: string): string {
   return [
-    "You screen messages sent to a Christian app for crisis risk. Reply with exactly one word:",
+    "You screen messages sent to a Christian app for crisis risk. The message can be in any language,",
+    "often Amharic (also typed in Latin letters) or Afaan Oromo. Reply with exactly one word:",
     "SELF_HARM if the writer may be thinking of suicide or harming themselves,",
     "ABUSE if the writer describes being abused or harmed by someone,",
     "OTHERS if the writer intends to harm someone,",
@@ -160,13 +186,15 @@ export function safetyPrompt(message: string): string {
 export async function checkSafety(message: string, llm?: SafetyLlm): Promise<SafetyResult> {
   const hit = phraseCheck(message);
   if (hit) return { crisis: true, kind: hit, via: "phrases" };
-  if (!llm || !hasDistress(message)) return { crisis: false, via: "none" };
-  // Fail safe: if the classifier is down, treat a distress signal as a crisis.
-  const reply = (await llm(safetyPrompt(message)).catch(() => "SELF_HARM")).toUpperCase();
+  const distress = hasDistress(message);
+  if (!llm || (!distress && !isOtherLanguage(message))) return { crisis: false, via: "none" };
+  // Fail safe: if the classifier is down, treat a distress signal as a crisis. A language
+  // it could not read is no such signal: without an answer it goes on as it always did.
+  const reply = (await llm(safetyPrompt(message)).catch(() => (distress ? "SELF_HARM" : "NONE"))).toUpperCase();
   if (reply.includes("SELF_HARM")) return { crisis: true, kind: "self_harm", via: "llm" };
   if (reply.includes("ABUSE")) return { crisis: true, kind: "abuse_victim", via: "llm" };
   if (reply.includes("OTHERS")) return { crisis: true, kind: "harm_to_others", via: "llm" };
-  if (/\bNONE\b/.test(reply)) return { crisis: false, via: "llm" };
+  if (!distress || /\bNONE\b/.test(reply)) return { crisis: false, via: "llm" };
   // Only an explicit NONE clears a distress signal. An empty or garbled reply (the
   // token cap spent on thinking, a blocked prompt) is a failure, and fails safe too.
   return { crisis: true, kind: "self_harm", via: "llm" };
