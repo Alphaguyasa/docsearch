@@ -36,8 +36,9 @@ test("parses sources, deltas, and done in order", async () => {
 test("reassembles a line split across chunk boundaries", async () => {
   const msg = JSON.stringify({ type: "delta", text: "abc" });
   const half = Math.floor(msg.length / 2);
-  const msgs = await collect(streamFrom([msg.slice(0, half), msg.slice(half) + "\n"]));
-  assert.equal(msgs.length, 1);
+  const done = JSON.stringify({ type: "done" }) + "\n";
+  const msgs = await collect(streamFrom([msg.slice(0, half), msg.slice(half) + "\n", done]));
+  assert.equal(msgs.length, 2);
   assert.deepEqual(msgs[0], { type: "delta", text: "abc" });
 });
 
@@ -56,4 +57,24 @@ test("handles a final line with no trailing newline", async () => {
   const msgs = await collect(streamFrom([JSON.stringify({ type: "done" })]));
   assert.equal(msgs.length, 1);
   assert.equal(msgs[0].type, "done");
+});
+
+const types = async (...parts: string[]) => (await collect(streamFrom(parts))).map((m) => m.type);
+const SOURCES = '{"type":"sources","chunks":[]}\n';
+const DELTA = '{"type":"delta","text":"David"}\n';
+
+test("an answer that stops halfway ends in an error, not in silence", async () => {
+  assert.deepEqual(await types(SOURCES, DELTA), ["sources", "delta", "error"]);
+  assert.deepEqual(await types(SOURCES, DELTA, '{"type":"del'), ["sources", "delta", "error"]);
+  assert.deepEqual(await types(), ["error"]);
+});
+
+test("the server's own error is not followed by a second one", async () => {
+  assert.deepEqual(await types(SOURCES, '{"type":"error","message":"x","code":"generation"}\n'), ["sources", "error"]);
+});
+
+test("help for a person in danger is never replaced by an error", async () => {
+  const crisis = '{"type":"crisis","crisis":{"kind":"self_harm","message":"","steps":[],"resources":[]}}\n';
+  assert.deepEqual(await types(crisis), ["crisis"]);
+  assert.deepEqual(await types(crisis, '{"type":"do'), ["crisis"]);
 });

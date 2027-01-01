@@ -77,6 +77,11 @@ export type SearchStreamMessage =
  * each line the moment it is fully received. Because `sources` is the first
  * line, a consumer that renders on each yielded message paints the citation
  * targets before any `delta` arrives.
+ *
+ * A stream that stops without its last line (the server's time limit, a lost
+ * connection) ends in an `error` here. Otherwise the page would wait for the
+ * rest forever, and the bot would send half a story as a whole one. A crisis
+ * message is complete on its own: nothing after it may take it off the screen.
  */
 export async function* parseSearchStream(
   body: ReadableStream<Uint8Array>,
@@ -84,6 +89,12 @@ export async function* parseSearchStream(
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let complete = false;
+  const read = (line: string): SearchStreamMessage => {
+    const message = JSON.parse(line) as SearchStreamMessage;
+    if (message.type !== "sources" && message.type !== "delta") complete = true;
+    return message;
+  };
 
   while (true) {
     const { value, done } = await reader.read();
@@ -95,12 +106,19 @@ export async function* parseSearchStream(
     while ((nl = buffer.indexOf("\n")) !== -1) {
       const line = buffer.slice(0, nl).trim();
       buffer = buffer.slice(nl + 1);
-      if (line) yield JSON.parse(line) as SearchStreamMessage;
+      if (line) yield read(line);
     }
   }
 
   // A final line without a trailing newline (shouldn't happen given the route
   // always terminates with "\n", but be forgiving).
   const rest = buffer.trim();
-  if (rest) yield JSON.parse(rest) as SearchStreamMessage;
+  let last: SearchStreamMessage | null = null;
+  try {
+    if (rest) last = read(rest);
+  } catch {
+    // Cut off in the middle of a line; what it said cannot be known.
+  }
+  if (last) yield last;
+  if (!complete) yield { type: "error", message: SEARCH_ERROR_MESSAGES.generation, code: "generation" };
 }
