@@ -1,6 +1,6 @@
 # Scripture chunk report
 
-Generated 2027-01-01T16:40:31.227Z
+Generated 2027-01-01T16:57:25.148Z
 
 | Source | Docs | Chunks | Tokens | Mean | Max |
 |---|---|---|---|---|---|
