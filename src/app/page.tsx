@@ -107,8 +107,9 @@ export default function Home() {
     setError(null);
     setBusyServer(false);
     setActiveCitation(null);
-    // Bring the reader down to where the story will appear.
-    requestAnimationFrame(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    // Bring the reader down to where the story will appear. Not when help is coming instead:
+    // that shows up here, in place of the box.
+    if (!phraseCheck(query)) requestAnimationFrame(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
 
     let res: Response;
     try {

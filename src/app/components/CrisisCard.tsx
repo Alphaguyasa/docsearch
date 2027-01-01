@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 import type { CrisisPayload } from "@/lib/search-stream";
 import { crisisResponse } from "@/lib/scripture/safety";
@@ -13,8 +14,22 @@ export function CrisisCard({ crisis: sent, onBack }: { crisis: CrisisPayload; on
   const crisis = crisisResponse(sent.kind, lang);
   const phones = crisis.resources.filter((r) => r.phone);
   const others = crisis.resources.filter((r) => !r.phone);
+  const card = useRef<HTMLElement>(null);
+
+  // Sending a story scrolls down to where the answer will stand, and this card takes the
+  // place of the box above it: the numbers were off the screen. At once, not smoothly, and
+  // once more if the scroll that was still under way carried the top of the card off again.
+  useEffect(() => {
+    const show = () => card.current?.scrollIntoView({ behavior: "instant", block: "start" });
+    show();
+    const again = window.setTimeout(() => {
+      if ((card.current?.getBoundingClientRect().top ?? 0) < 0) show();
+    }, 700);
+    return () => window.clearTimeout(again);
+  }, []);
+
   return (
-    <section role="alert" className="rise">
+    <section ref={card} role="alert" className="rise scroll-mt-24">
       <p className="font-serif text-[1.7rem] leading-snug sm:text-3xl">{crisis.message}</p>
 
       {phones.length > 0 && (
