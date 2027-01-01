@@ -29,7 +29,7 @@ export default async function HelpPage() {
       </section>
 
       <section aria-label={h.call} className="mx-auto mt-14 max-w-4xl px-4 sm:px-6">
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {phones.map((r) => (
             <li key={r.name}>
               <a
@@ -53,7 +53,7 @@ export default async function HelpPage() {
           ))}
         </ul>
 
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {others.map((r) => {
             const link = r.url;
             const Tag = link ? "a" : "div";

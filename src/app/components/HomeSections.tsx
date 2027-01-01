@@ -123,7 +123,7 @@ export function HowItWorks() {
         {t.how.title}
       </h2>
 
-      <div className="mt-14 grid gap-16 min-[900px]:grid-cols-[1fr_300px] min-[900px]:gap-20">
+      <div className="mt-14 grid grid-cols-1 gap-16 min-[900px]:grid-cols-[1fr_300px] min-[900px]:gap-20">
         <ol className="space-y-20 min-[900px]:space-y-0">
           {STEPS.map((s, i) => (
             <li

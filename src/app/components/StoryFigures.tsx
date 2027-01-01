@@ -18,7 +18,7 @@ export function StoryFigures({ figures }: { figures: FigureSummary[] }) {
   return (
     <div className="mb-8">
       <p className="font-caps text-[13px] font-semibold tracking-[0.2em] text-gold">{t.story.notOnly}</p>
-      <RevealGroup as="ul" className="mt-3 grid gap-3 sm:grid-cols-2">
+      <RevealGroup as="ul" className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {figures.map((f, i) => (
           <li key={f.id} data-reveal style={{ "--i": i } as React.CSSProperties}>
             <Tilt

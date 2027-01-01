@@ -53,7 +53,7 @@ export default async function PeoplePage() {
 
       <PeopleFilter total={people.length} counts={groupCounts(people)}>
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6">
-          <RevealGroup as="ul" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <RevealGroup as="ul" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {people.map((f, i) => {
               const churches = honouredIn(f);
               const { fall, restoration } = storyRefs(f);

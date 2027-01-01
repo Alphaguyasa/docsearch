@@ -28,14 +28,14 @@ export default async function StrugglesPage() {
         </div>
       </section>
       <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {STRUGGLE_IDS.map((id) => (
             <li key={id}>
               <Link
                 href={`/struggles/${id}`}
                 className="group flex h-full items-center justify-between gap-4 rounded-[20px] border border-border bg-card px-6 py-5 transition-colors hover:border-gold/40"
               >
-                <div>
+                <div className="min-w-0">
                   <h2 className="font-display text-2xl font-semibold leading-tight">{t.groups[id]}</h2>
                   <p className="mt-1 text-sm text-muted">{STRUGGLES[id][lang].h1}</p>
                   <p className="mt-2 font-caps text-[11px] font-semibold tracking-[0.18em] text-gold">

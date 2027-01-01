@@ -43,7 +43,7 @@ export function ScrollWords() {
   return (
     <section ref={section} aria-label={t.words.aria} className="relative h-[240vh]">
       <div className="sticky top-0 flex h-[100svh] items-center">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="mx-auto min-w-0 max-w-5xl px-4 sm:px-6">
           <p className="font-display text-[2.1rem] font-semibold leading-[1.12] tracking-[-0.01em] sm:text-6xl lg:text-7xl">
             {LINES.map((line, li) => (
               <span key={li} className={`block ${line.gold ? "mt-6 text-gold" : ""}`}>

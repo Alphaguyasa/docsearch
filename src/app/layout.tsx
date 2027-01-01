@@ -98,7 +98,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </a>
         <LangProvider lang={lang}>
           <SiteHeader>
-            <nav className="mx-auto flex h-12 max-w-6xl items-center gap-4 whitespace-nowrap px-4 text-[13px] sm:gap-6 sm:px-6">
+            <nav className="mx-auto flex min-h-12 max-w-6xl flex-wrap items-center gap-x-4 whitespace-nowrap px-4 text-[13px] sm:gap-x-6 sm:px-6">
               <Link
                 href="/"
                 lang="en"
@@ -107,7 +107,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <CandleMark className="h-6 w-6 text-gold" />
                 {/* On the narrowest phones the candle stands for the name: the Help button,
                     last in the row, was cut off and the page scrolled sideways. */}
-                <span className="max-[359px]:sr-only">Not Alone</span>
+                <span className="max-[374px]:sr-only">Not Alone</span>
               </Link>
               <Link href="/people" className="text-muted transition-colors hover:text-foreground">
                 {t.nav.people}
@@ -123,8 +123,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                   href="/help"
                   className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-foreground transition-colors hover:bg-gold hover:text-background sm:px-3.5"
                 >
-                  <span className="min-[420px]:hidden">{t.nav.helpShort}</span>
-                  <span className="hidden min-[420px]:inline">{t.nav.needHelp}</span>
+                  <span className="min-[460px]:hidden">{t.nav.helpShort}</span>
+                  <span className="hidden min-[460px]:inline">{t.nav.needHelp}</span>
                 </Link>
               </div>
             </nav>

@@ -242,7 +242,7 @@ export default async function PersonPage({ params }: Params) {
             <h2 id="similar-heading" className="font-caps text-[12px] font-semibold tracking-[0.2em] text-gold">
               {tp.alsoCarried}
             </h2>
-            <ul className="mt-5 grid gap-4 sm:grid-cols-3">
+            <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {similar.map((x) => {
                 const xt = figureText(lang, x);
                 return (
