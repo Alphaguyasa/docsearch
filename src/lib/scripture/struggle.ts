@@ -70,12 +70,17 @@ const SYNONYMS: Record<string, { en: string[]; am?: string[] }> = {
 /** Every tag in the table must exist in the vocabulary (checked by tests). */
 export const SYNONYM_TAGS = Object.keys(SYNONYMS);
 
+/** "can't", "can’t" and "cant" are one word to the person typing it on a phone. */
+function noApostrophes(text: string): string {
+  return text.replace(/['’‘`´]/g, "");
+}
+
 export function matchTags(message: string): string[] {
-  const en = ` ${message.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z' ]+/g, " ").replace(/\s+/g, " ")} `;
+  const en = ` ${noApostrophes(message.toLowerCase()).replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ")} `;
   const am = foldEthiopic(message);
   const tags = new Set<string>();
   for (const [tag, { en: enStems, am: amStems = [] }] of Object.entries(SYNONYMS)) {
-    if (enStems.some((s) => en.includes(` ${s}`))) tags.add(tag);
+    if (enStems.some((s) => en.includes(` ${noApostrophes(s).replace(/-/g, " ")}`))) tags.add(tag);
     if (amStems.some((s) => am.includes(foldEthiopic(s)))) tags.add(tag);
   }
   // "I can't forgive myself" is shame, not resentment of someone else.

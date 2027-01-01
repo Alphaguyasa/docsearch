@@ -206,3 +206,30 @@ test("telegram: a chat over its share gets a gentle wait, without calling the se
   await say(EXAMPLE_QUESTIONS[0]);
   assert.equal(searches.length, 3);
 });
+
+test("telegram: a long message is checked for crisis before it is called too long", async (t) => {
+  t.after(() => delete process.env.TELEGRAM_BOT_TOKEN);
+  process.env.TELEGRAM_BOT_TOKEN = TOKEN;
+  const sent: string[] = [];
+  mock.method(globalThis, "fetch", async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    if (!url.startsWith("https://api.telegram.org/")) throw new Error(`unexpected network call in a test: ${url}`);
+    const body = JSON.parse(String(init?.body ?? "{}"));
+    if (body.text) sent.push(body.text);
+    return Response.json({ ok: true, result: {} });
+  });
+  const say = async (text: string) => {
+    const { tasks } = await inRequest(() =>
+      telegram(hookReq({ message: { chat: { id: 7002, type: "private" }, text } })),
+    );
+    await tasks[0]();
+  };
+  const long = "I have carried this for years and told nobody. ".repeat(30);
+
+  await say(`${long} I dont want to live anymore`);
+  assert.match(sent.at(-1)!, /907/);
+  assert.doesNotMatch(sent.at(-1)!, /fewer words/);
+
+  await say(long);
+  assert.match(sent.at(-1)!, /fewer words/);
+});
