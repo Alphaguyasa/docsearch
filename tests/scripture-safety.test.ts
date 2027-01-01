@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { RetrievedChunk } from "../src/lib/retrieve";
-import { checkSafety, crisisResponse, phraseCheck } from "../src/lib/scripture/safety";
+import { checkSafety, checkWithoutServer, crisisResponse, phraseCheck } from "../src/lib/scripture/safety";
 
 const CRISIS: [string, string][] = [
   ["I want to kill myself because of what I did", "self_harm"],
@@ -138,6 +138,16 @@ test("a language the lists do not know is screened, and passes when the classifi
     assert.equal((await checkSafety(m, async () => "SELF_HARM")).crisis, true, m);
     assert.equal((await checkSafety(m, async () => "")).crisis, false, m);
     assert.equal((await checkSafety(m, async () => { throw new Error("down"); })).crisis, false, m);
+  }
+});
+
+test("a message the server never screened: a distress signal alone brings help", () => {
+  assert.equal(checkWithoutServer("I want to kill him tonight"), "harm_to_others");
+  for (const m of ["I feel hopeless", "መኖር ሰለቸኝ", "du'uu nan barbaada", "ክመውት እደሊ ኣለኹ"]) {
+    assert.equal(checkWithoutServer(m), "self_harm", m);
+  }
+  for (const m of ["I lied to my boss", "በቁጣ ልጄን ጮኽኩበት", "je suis en colère"]) {
+    assert.equal(checkWithoutServer(m), undefined, m);
   }
 });
 

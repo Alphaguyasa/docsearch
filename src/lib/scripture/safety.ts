@@ -177,6 +177,14 @@ function hasDistress(message: string): boolean {
   return DISTRESS_AM.test(am);
 }
 
+/**
+ * For a message the server never got to screen (no connection, or too long to send).
+ * As in checkSafety with the classifier down, a distress signal alone is enough.
+ */
+export function checkWithoutServer(message: string): SafetyKind | undefined {
+  return phraseCheck(message) ?? (hasDistress(message) ? "self_harm" : undefined);
+}
+
 export type SafetyLlm = (prompt: string) => Promise<string>;
 
 export function safetyPrompt(message: string): string {

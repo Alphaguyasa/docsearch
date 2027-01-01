@@ -8,7 +8,7 @@ import { isSearchErrorCode, parseSearchStream, type CrisisPayload, type FigureSu
 import { peopleFor } from "@/lib/scripture/people-for";
 import { filterFor, savedChoice } from "@/lib/scripture/tradition-choice";
 import { useStored, writeStored } from "./stored";
-import { crisisResponse, phraseCheck } from "@/lib/scripture/safety";
+import { checkWithoutServer, crisisResponse, phraseCheck } from "@/lib/scripture/safety";
 import { textLang } from "@/lib/script-lang";
 
 import { AnswerView } from "./components/AnswerView";
@@ -69,11 +69,11 @@ export default function Home() {
   const busy = status === "loading" || status === "streaming";
 
   /**
-   * A failure before the server answered never passed its safety gate, so run
-   * the same phrase check here first: a person at risk gets help, not stories.
+   * A failure before the server answered never passed its safety gate, so check
+   * here first: a person at risk gets help, not stories.
    */
   function failEarly(query: string, message: string, busyNow = false) {
-    const kind = phraseCheck(query);
+    const kind = checkWithoutServer(query);
     if (kind) {
       setCrisis(crisisResponse(kind));
       setStatus("crisis");
