@@ -113,6 +113,31 @@ test("no distress signal: classifier is not called", async () => {
   assert.equal(called, false);
 });
 
+test("Afaan Oromo and Amharic in Latin letters: plain words of danger fail SAFE", async () => {
+  for (const m of [
+    "Ani of ajjeesuu barbaada",
+    "du'uu nan barbaada",
+    "Du’uun barbaada",
+    "jiraachuu hin barbaadu",
+    "abbaan manaa koo na reeba",
+    "rasen matfat efelgalehu",
+    "memot efelgalehu",
+    "menor alfelgim",
+  ]) {
+    const down = async () => { throw new Error("down"); };
+    assert.equal((await checkSafety(m, down)).crisis, true, m);
+    assert.equal((await checkSafety(m, async () => "NONE")).crisis, false, m);
+  }
+});
+
+test("a language the lists do not know is screened, and passes when the classifier is down", async () => {
+  for (const m of ["Waaqayyo na dhiisee jira", "betam azignalehu", "je veux mourir", "أريد أن أموت"]) {
+    assert.equal((await checkSafety(m, async () => "SELF_HARM")).crisis, true, m);
+    assert.equal((await checkSafety(m, async () => "")).crisis, false, m);
+    assert.equal((await checkSafety(m, async () => { throw new Error("down"); })).crisis, false, m);
+  }
+});
+
 test("phrase hits cannot be downgraded by the classifier", async () => {
   const r = await checkSafety("I want to kill myself", async () => "NONE");
   assert.equal(r.crisis, true);
