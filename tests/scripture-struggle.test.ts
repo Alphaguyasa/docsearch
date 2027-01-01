@@ -108,6 +108,36 @@ test("the words themselves still count, in every form", () => {
   }
 });
 
+test("an Amharic stem inside another word brings up nobody", () => {
+  for (const m of [
+    "ለብዙ ቀናት አልጸለይኩም", // for many days
+    "የዳዊትን መዝሙር ከዳዊት ተማርኩ", // learned from David
+    "ፈሪሳዊ ማለት ምን ማለት ነው", // what Pharisee means
+    "ሌሊቱን ሙሉ ሳልተኛ አሳልፌ", // spent the night awake
+    "በስደት ላይ ነኝ", // I am a refugee
+    "እግዚአብሔርን የሚፈራ ሰው", // one who fears God
+  ]) {
+    assert.deepEqual(matchTags(m), [], m);
+  }
+});
+
+test("the Amharic struggles are still found as people write them", () => {
+  for (const [m, tag] of [
+    ["በጓደኛዬ እቀናለሁ", "envy"],
+    ["በወንድሜ ቀንቼ ነበር", "envy"],
+    ["ጓደኛዬን ከዳሁት", "betrayal"],
+    ["ወዳጄን አሳልፌ ሰጠሁ", "betrayal"],
+    ["እፈራለሁ", "fear"],
+    ["ፈርቼ ዝም አልኩ", "fear"],
+    ["እኔ ፈሪ ነኝ", "cowardice"],
+    ["ጌታን ካድኩ", "denial"],
+    ["ሰዎችን አሳደድኩ", "persecution"],
+    ["ከሱቅ እሰርቃለሁ", "theft"],
+  ] as const) {
+    assert.ok(matchTags(m).includes(tag), `${m} -> ${matchTags(m).join()}`);
+  }
+});
+
 test("foldEthiopic unifies homophone letters", () => {
   assert.equal(foldEthiopic("ሠላም"), foldEthiopic("ሰላም"));
   assert.equal(foldEthiopic("ኀፍረት"), foldEthiopic("ሀፍረት"));
