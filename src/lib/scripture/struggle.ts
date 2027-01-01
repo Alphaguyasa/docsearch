@@ -14,6 +14,9 @@ export const VOCABULARY: readonly string[] = figures.vocabulary;
  * Fold Ethiopic homophone letters to one canonical form, so ሠ/ሰ, ሐ/ኀ/ሀ,
  * ዐ/አ and ፀ/ጸ spell the same word. Each family occupies an 8-codepoint row
  * with the same vowel order, so the fold is a fixed codepoint offset.
+ *
+ * In the h and the vowel family the first and the fourth letter sound alike too,
+ * and people write either: ሐሜት, ሀሜት and ሃሜት are all "gossip".
  */
 export function foldEthiopic(text: string): string {
   let out = "";
@@ -25,6 +28,8 @@ export function foldEthiopic(text: string): string {
     else if (cp >= 0x1220 && cp <= 0x1227) f = cp + 0x10; // ሠ -> ሰ
     else if (cp >= 0x12d0 && cp <= 0x12d7) f = cp - 0x30; // ዐ -> አ
     else if (cp >= 0x1340 && cp <= 0x1347) f = cp - 0x08; // ፀ -> ጸ
+    if (f === 0x1203) f = 0x1200; // ሃ -> ሀ
+    else if (f === 0x12a3) f = 0x12a0; // ኣ -> አ
     out += String.fromCodePoint(f);
   }
   return out;
