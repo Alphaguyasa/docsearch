@@ -4,6 +4,9 @@ import { useState } from "react";
 
 import { useT } from "../i18n/client";
 
+/** The reader closed the share sheet; every other failure deserves a fallback. */
+const dismissed = (err: unknown) => err instanceof DOMException && err.name === "AbortError";
+
 /**
  * Share a person's page where people in Ethiopia actually talk: Telegram
  * first, then WhatsApp, then a plain link. On phones with a share sheet the
@@ -18,14 +21,19 @@ export function ShareStory({ url, name, imageUrl }: { url: string; name: string;
   async function copy() {
     try {
       if (navigator.share) {
-        await navigator.share({ title: name, text, url });
-        return;
+        try {
+          await navigator.share({ title: name, text, url });
+          return;
+        } catch (err) {
+          if (dismissed(err)) return;
+          // The phone refused to open the sheet: copy the link instead.
+        }
       }
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* dismissed */
+      /* no clipboard either */
     }
   }
 
@@ -34,14 +42,26 @@ export function ShareStory({ url, name, imageUrl }: { url: string; name: string;
   async function shareImage(e: React.MouseEvent<HTMLAnchorElement>) {
     if (!imageUrl || !navigator.canShare) return;
     e.preventDefault();
+    let href = imageUrl;
     try {
       const blob = await (await fetch(imageUrl)).blob();
       const file = new File([blob], `${name}.png`, { type: "image/png" });
-      if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: `${text} ${url}` });
-      else window.open(imageUrl, "_blank");
-    } catch {
-      /* dismissed */
+      href = URL.createObjectURL(file);
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: `${text} ${url}` });
+        return;
+      }
+    } catch (err) {
+      if (dismissed(err)) return;
+      // A browser opens its sheet only within a few seconds of the tap. On a
+      // slow connection the picture took longer, and nothing happened at all.
+    } finally {
+      if (href !== imageUrl) setTimeout(() => URL.revokeObjectURL(href), 60_000);
     }
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = `${name}.png`;
+    a.click();
   }
 
   const pill =

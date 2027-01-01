@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { honouredIn } from "../src/app/people";
 import { TRADITION_OPTIONS } from "../src/app/traditions";
 import { DICTS } from "../src/app/i18n/dict";
 import { canonByCode } from "../src/lib/scripture/canon";
@@ -125,4 +126,16 @@ test("the Telegram bot asks for the default church, not 'no filter'", () => {
   assert.match(src, /const tradition = DEFAULT_TRADITION;/);
   assert.match(src, /JSON\.stringify\(\{ question: text, tradition \}\)/);
   assert.doesNotMatch(src, /peopleFor\(text\)/, "fallback people use the same filter");
+});
+
+test("a card on the people page names the churches by the picker's choices", () => {
+  const person = (id: string) => FIGURES.find((f) => f.id === id)!;
+  // Everyone reads David's story, so his card says nothing about churches.
+  assert.equal(honouredIn(person("david")), null);
+  assert.deepEqual(honouredIn(person("moses_the_ethiopian")), TRADITION_CHOICES.filter((c) => c !== "protestant"));
+  assert.deepEqual(honouredIn(person("mary_of_egypt")), ["ethiopian_orthodox"]);
+  // Every church named has a name to print, in both languages.
+  for (const f of FIGURES)
+    for (const c of honouredIn(f) ?? [])
+      for (const lang of ["en", "am"] as const) assert.ok(DICTS[lang].church.options[c], `${f.id} ${lang} ${c}`);
 });

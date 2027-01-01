@@ -5,6 +5,7 @@
  * text they are about to read.
  */
 import type { Figure } from "@/lib/scripture/figures";
+import { TRADITION_CHOICES, readIn, type TraditionChoice } from "@/lib/scripture/tradition-choice";
 
 const READER_NOTES: Record<string, string> = {
   david: "Psalm 51 is Psalm 50 in Orthodox and Catholic Bibles that follow the Septuagint.",
@@ -121,6 +122,17 @@ export function groupsFor(sins: string[]): string {
   return GROUPS.filter((g) => g.tags.some((t) => sins.includes(t)))
     .map((g) => g.id)
     .join(" ");
+}
+
+/**
+ * The churches a person's story is shown to, or null
+ * when that is every one of them and a card need not say so. By the picker's
+ * choices, not the data tags: those also carry the old `orthodox` tag beside
+ * `eastern_orthodox`, which has no name of its own.
+ */
+export function honouredIn(f: Pick<Figure, "traditions">): TraditionChoice[] | null {
+  const churches = TRADITION_CHOICES.filter((c) => readIn(f.traditions, c));
+  return churches.length === TRADITION_CHOICES.length ? null : churches;
 }
 
 /** How many people fall under each group, for the filter's chip counts. */
