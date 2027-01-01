@@ -22,7 +22,11 @@ export interface Journal {
 
 export const EMPTY_JOURNAL: Journal = { start: null, prayed: [], restarts: 0, entries: [] };
 
-const MAX_ENTRIES = 200;
+/**
+ * Only a guard against a broken store. It was 200, and the 201st note deleted the
+ * first without a word. The browser's own limit comes long before this one.
+ */
+const MAX_ENTRIES = 5000;
 const MAX_PRAYED = 400;
 
 /** Reads what was saved, keeping only well-formed fields (storage can be edited or stale). */

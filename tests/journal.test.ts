@@ -44,3 +44,11 @@ test("journal: whatever is in storage, it reads back safely", () => {
   const j = parseJournal(JSON.stringify({ start: 5.5, prayed: [1, "x", 3], restarts: -2, entries: [{ day: 1, text: "ok" }, { day: "x" }] }));
   assert.deepEqual(j, { start: null, prayed: [1, 3], restarts: 0, entries: [{ day: 1, text: "ok" }] });
 });
+
+test("journal: a long-kept journal never loses its first note", () => {
+  let j = EMPTY_JOURNAL;
+  for (let day = 1; day <= 400; day++) j = addEntry(j, day, `note ${day}`);
+  const back = parseJournal(JSON.stringify(j));
+  assert.equal(back.entries.length, 400);
+  assert.deepEqual(back.entries.at(-1), { day: 1, text: "note 1" });
+});

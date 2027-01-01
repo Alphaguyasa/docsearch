@@ -116,6 +116,8 @@ export function StruggleInput({ value, onChange, onSubmit, disabled, tradition, 
               onBlur={() => setFocused(false)}
               onKeyDown={(e) => {
                 // Enter sends on a keyboard; Shift+Enter is a new line. Phones keep Enter as a new line.
+                // While an input method is still composing (many Amharic keyboards), Enter only ends the word.
+                if (e.nativeEvent.isComposing) return;
                 if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
                   e.preventDefault();
                   if (ready) onSubmit();

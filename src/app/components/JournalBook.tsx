@@ -26,12 +26,13 @@ import { Lock } from "./Icons";
 /** The journal in this browser's storage; null until read after hydration. */
 function useJournal() {
   const raw = useStored(JOURNAL_KEY);
+  const [kept, setKept] = useState(true);
   const j = useMemo(() => (raw === undefined ? null : parseJournal(raw)), [raw]);
   const update = useCallback((f: (j: Journal) => Journal) => {
-    writeStored(JOURNAL_KEY, JSON.stringify(f(parseJournal(readStored(JOURNAL_KEY)))));
+    setKept(writeStored(JOURNAL_KEY, JSON.stringify(f(parseJournal(readStored(JOURNAL_KEY))))));
   }, []);
-  const erase = useCallback(() => writeStored(JOURNAL_KEY, null), []);
-  return { j, update, erase };
+  const erase = useCallback(() => setKept(writeStored(JOURNAL_KEY, null)), []);
+  return { j, kept, update, erase };
 }
 
 const card = "rounded-[22px] border border-border bg-card px-6 py-7 sm:px-8";
@@ -44,9 +45,9 @@ export function JournalBook() {
   const { lang, t } = useT();
   const tj = t.journal;
   const c = t.churchDay;
-  const { j, update, erase } = useJournal();
+  const { j, kept, update, erase } = useJournal();
   const today = useAddisDay();
-  const [asking, setAsking] = useState<"fell" | "erase" | null>(null);
+  const [asking, setAsking] = useState<"fell" | "erase" | `remove-${number}` | null>(null);
   const [justFell, setJustFell] = useState(false);
   const [draft, setDraft] = useState("");
   const [prayerId, setPrayerId] = useState<Prayer["id"]>("psalm51");
@@ -167,11 +168,16 @@ export function JournalBook() {
             onClick={() => {
               update((x) => addEntry(x, today, draft));
               setDraft("");
+              setAsking(null); // the notes move down one: an open question would be about another
             }}
           >
             {tj.save}
           </button>
         </div>
+        {/* Always mounted, so a screen reader hears it appear. */}
+        <p role="status" className={kept ? "sr-only" : "mt-4 font-serif text-[16px] text-foreground"}>
+          {kept ? "" : tj.notKept}
+        </p>
         {j.entries.length > 0 && (
           <div className="mt-8">
             <p className={gold}>{tj.entries}</p>
@@ -180,9 +186,27 @@ export function JournalBook() {
                 <li key={`${e.day}-${i}`} className="border-l-2 border-gold/40 pl-4">
                   <p className="font-caps text-[11px] tracking-[0.14em] text-muted">{ethDate(e.day)}</p>
                   <p className="mt-1 whitespace-pre-wrap font-serif text-[17px] leading-7">{e.text}</p>
-                  <button type="button" className={`${quiet} mt-1`} onClick={() => update((x) => removeEntry(x, i))}>
-                    {tj.remove}
-                  </button>
+                  {asking === `remove-${i}` ? (
+                    <div className="mt-2 flex items-center gap-4">
+                      <button
+                        type="button"
+                        className={button}
+                        onClick={() => {
+                          update((x) => removeEntry(x, i));
+                          setAsking(null);
+                        }}
+                      >
+                        {tj.removeYes}
+                      </button>
+                      <button type="button" className={quiet} onClick={() => setAsking(null)}>
+                        {tj.cancel}
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" className={`${quiet} mt-1`} onClick={() => setAsking(`remove-${i}`)}>
+                      {tj.remove}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

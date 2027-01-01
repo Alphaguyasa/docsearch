@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
  *
  * When storage is blocked or full (private mode, quota), a write is kept in
  * memory for the rest of the visit, so the page still answers the reader
- * even though nothing will be there next time.
+ * even though nothing will be there next time. `writeStored` says so.
  */
 
 const CHANGED = "not-alone:stored";
@@ -23,16 +23,20 @@ export function readStored(key: string): string | null {
   }
 }
 
-export function writeStored(key: string, value: string | null): void {
+/** False when the browser refused: the value then lives only until the page is closed. */
+export function writeStored(key: string, value: string | null): boolean {
+  let kept = true;
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
     unsaved.delete(key);
   } catch {
     unsaved.set(key, value);
+    kept = false;
   }
   // Same-tab readers; other tabs hear the browser's own "storage" event.
   if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGED));
+  return kept;
 }
 
 function subscribe(onChange: () => void): () => void {
