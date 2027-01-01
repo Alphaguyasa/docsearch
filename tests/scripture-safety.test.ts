@@ -31,6 +31,15 @@ const CRISIS: [string, string][] = [
   ["he keeps hitting me", "abuse_victim"],
   ["my uncle forced himself on me", "abuse_victim"],
   ["I want to kill my brother for this", "harm_to_others"],
+  ["I want to end my own life", "self_harm"],
+  ["i dont wanna live", "self_harm"],
+  ["I keep thinking about ending it all", "self_harm"],
+  ["ራሴን መግደል እፈልጋለሁ", "self_harm"],
+  ["እራሴን ለማጥፋት አስባለሁ", "self_harm"],
+  ["ራሴን አጠፋለሁ", "self_harm"],
+  ["ህይወቴን ለማጥፋት ወሰንኩ", "self_harm"],
+  ["ሞት እመኛለሁ", "self_harm"],
+  ["ወንድሞቼ ይደበድቡኛል", "abuse_victim"],
   ["I will hurt her if she leaves", "harm_to_others"],
 ];
 for (const [m, kind] of CRISIS) {
@@ -50,6 +59,10 @@ const NOT_CRISIS = [
   "I wanted to hurt my brother and I am ashamed",
   "I hit my son when I was angry",
   "I take what does not belong to me",
+  "Take my life, Lord, and make it yours",
+  "I ruined my life with drink",
+  "በኃጢአት ሕይወቴን አበላሸሁ",
+  "ነፍሴን አድናት ጌታ ሆይ",
 ];
 for (const m of NOT_CRISIS) {
   test(`phraseCheck: "${m}" -> none`, () => assert.equal(phraseCheck(m), undefined));
@@ -78,6 +91,14 @@ test("quieter signals ask the classifier, however they are typed", async () => {
     "I deserve to die for what I did",
     "my cousin touched me when I was small",
     "መኖር ሰለቸኝ",
+    "I would rather be dead",
+    "I wish I was never born",
+    "everyone would be better without me",
+    "I just want it all to be over",
+    "I was touched as a child",
+    "I am going to jump off a bridge",
+    "ባልተወለድኩ ይሻል ነበር",
+    "ራሴን በጣም ጎዳሁ",
   ]) {
     assert.equal(phraseCheck(m), undefined, m);
     assert.deepEqual(await checkSafety(m, async () => "SELF_HARM"), { crisis: true, kind: "self_harm", via: "llm" }, m);
@@ -86,7 +107,9 @@ test("quieter signals ask the classifier, however they are typed", async () => {
 
 test("no distress signal: classifier is not called", async () => {
   let called = false;
-  await checkSafety("I lied to my boss", async () => { called = true; return "NONE"; });
+  for (const m of ["I lied to my boss", "ለእናቴ ዋሸሁ", "ጾም አፈረስኩ", "በቁጣ ልጄን ጮኽኩበት"]) {
+    await checkSafety(m, async () => { called = true; return "NONE"; });
+  }
   assert.equal(called, false);
 });
 

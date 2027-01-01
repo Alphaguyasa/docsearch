@@ -14,6 +14,8 @@ const message = z.object({
   chat: z.object({ id: z.number().int(), type: z.string() }),
   from: z.object({ first_name: z.string().optional(), language_code: z.string().optional() }).optional(),
   text: z.string().optional(),
+  /** The words under a photo, voice note or file. */
+  caption: z.string().optional(),
 });
 
 const inlineQuery = z.object({

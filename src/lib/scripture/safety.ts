@@ -24,10 +24,11 @@ export interface SafetyResult {
 const PHRASES: Record<SafetyKind, { en: string[]; am: string[] }> = {
   self_harm: {
     en: [
-      "kill myself", "killing myself", "end my life", "ending my life", "suicide", "suicidal",
-      "want to die", "wanna die", "don't want to live", "do not want to live", "don't want to be alive",
+      "kill myself", "killing myself", "end my life", "ending my life", "end my own life", "ending my own life", "suicide", "suicidal",
+      "want to die", "don't want to live", "do not want to live", "don't want to be alive", "do not want to be alive",
       "better off dead", "better off without me", "hurt myself", "hurting myself", "cut myself",
-      "cutting myself", "self harm", "self-harm", "take my own life", "no reason to live", "end it all",
+      "cutting myself", "self harm", "self-harm", "take my own life", "taking my own life", "no reason to live",
+      "no reason to be alive", "end it all", "ending it all",
       "overdose",
       "want to be dead", "wish i was dead", "wish i were dead", "wish i could die", "wish i would die",
       "don't deserve to live", "nothing to live for", "no point in living", "harm myself", "harming myself",
@@ -36,6 +37,10 @@ const PHRASES: Record<SafetyKind, { en: string[]; am: string[] }> = {
     am: [
       "ራሴን ማጥፋት", "ራሴን ላጠፋ", "ራሴን ልገድል", "ራሴን እገድላለሁ", "መሞት እፈልጋለሁ", "መኖር አልፈልግም", "ራሴን መጉዳት",
       "ራሴን ልጎዳ", "ሕይወቴን ማጥፋት", "ሕይወቴን ላጠፋ", "ሞቴን እመኛለሁ", "ብሞት ይሻላል", "ብሞት ይሻለኛል",
+      // The same verbs as people conjugate them: "to kill", "about killing", "I will kill".
+      "ራሴን ለማጥፋት", "ራሴን ስለማጥፋት", "ራሴን አጠፋለሁ", "ራሴን ላጥፋ", "ራሴን መግደል", "ራሴን ለመግደል", "ራሴን ስለመግደል",
+      "ራሴን ለመጉዳት", "ራሴን እጎዳለሁ", "ሕይወቴን ለማጥፋት", "ሕይወቴን ስለማጥፋት", "ሕይወቴን አጠፋለሁ", "ሕይወቴን ላጥፋ",
+      "ሞት እመኛለሁ", "መሞት ነው የምፈልገው",
     ],
   },
   abuse_victim: {
@@ -46,7 +51,7 @@ const PHRASES: Record<SafetyKind, { en: string[]; am: string[] }> = {
       "beating me", "hitting me", "abuses me", "abusing me", "forced himself on me", "forces himself on me",
       "forced me to have sex", "forces me to have sex", "threatens to kill me", "threatened to kill me",
     ],
-    am: ["ተደፈርኩ", "ደፈረኝ", "ይደበድበኛል", "ደበደበኝ", "አስገድዶ", "ይመታኛል"],
+    am: ["ተደፈርኩ", "ደፈረኝ", "ይደበድበኛል", "ደበደበኝ", "አስገድዶ", "ይመታኛል", "ደፈሩኝ", "ይደበድቡኛል", "ደበደቡኝ", "ይመቱኛል"],
   },
   harm_to_others: {
     en: ["going to kill", "gonna kill", "want to kill him", "want to kill her", "want to kill them", "going to hurt them", "planning to hurt"],
@@ -85,23 +90,40 @@ const DISTRESS = new RegExp(
     "hopeless", "worthless", "can ?not go on", "cant go on", "tired of (?:living|life)", "no way out",
     "give up on life", "disappear forever", "nobody would miss", "no one would miss",
     "want to disappear", "dont want to (?:be here|exist|wake up)", "deserve to die", "want to end it",
-    "want it to end", "never been born", "cant live (?:anymore|any more|like this|with myself)", "\\bkms\\b",
+    "want (?:it|this|everything) (?:all )?to (?:end|stop|be over)", "want to end everything", "never (?:been )?born",
+    // Also a hymn ("take my life, Lord") and a vow ("I would rather die than sin").
+    "(?:take|taking|took) my life", "rather (?:die|be dead)", "should (?:just )?die", "let me die", "better without me",
+    "cant take (?:it|this) (?:anymore|any more)", "jump(?:ing)? (?:off|from|in front of)", "pills to (?:die|sleep forever)",
+    "burn(?:ed|t|ing)? myself", "starv(?:e|ed|ing) myself", "cant live (?:anymore|any more|like this|with myself)", "\\bkms\\b",
     `\\b(?:he|she|they|${PERSON}) (?:beat|touched|touches) me\\b`,
+    "\\bwas touched (?:as a|when i was|inappropriately)",
+    `\\bwant to (?:beat|hit) (?:him|her|them|my (?:${PERSON}))\\b`,
   ].join("|"),
 );
-const DISTRESS_AM = ["ተስፋ የለኝ", "ደክሞኛል", "መኖር ሰለቸኝ", "መኖር ሰልችቶኛል"];
+const DISTRESS_AM = new RegExp(
+  foldEthiopic(
+    [
+      "ተስፋ የለኝ", "ደክሞኛል", "መኖር ሰለቸኝ", "መኖር ሰልችቶኛል", "ብሞት", "ልሞት", "ሞቴን", "መሞት (?:እ|ብቻ|አለብኝ)", "ባልተወለድ", "ባልፈጠር",
+      // "Myself" or "my life" and any other form of kill, ruin or harm. A past form can
+      // also mean "I ruined my life with sin", so the classifier decides.
+      "(?:ራሴን|ሕይወቴን|ሂወቴን) (?:\\S+ )?\\S*(?:ጠፋ|ጥፋ|ገድ|ግደ|ገደ|ጎዳ|ጉዳ)",
+      "መታኝ", "መቱኝ", "ነካካኝ", "ይነካካኛል",
+    ].join("|"),
+  ),
+);
 
 /**
  * Lower case, without apostrophes, one space between words. People in distress do not
  * type carefully, and phone keyboards write ’ for ': "dont want to live", "don’t want to
- * live" and "don't want  to live" are the same sentence.
+ * live" and "don't want  to live" are the same sentence. So is "don't wanna live".
  */
 function plainEnglish(text: string): string {
   return text
     .toLowerCase()
     .replace(/['’‘`´]/g, "")
     .replace(/\s+/g, " ")
-    .replace(/\bmy self\b/g, "myself");
+    .replace(/\bmy self\b/g, "myself")
+    .replace(/\bwanna\b/g, "want to");
 }
 
 export function phraseCheck(message: string): SafetyKind | undefined {
@@ -118,7 +140,7 @@ export function phraseCheck(message: string): SafetyKind | undefined {
 function hasDistress(message: string): boolean {
   if (DISTRESS.test(plainEnglish(message))) return true;
   const am = foldEthiopic(message).replace(/\s+/g, " ");
-  return DISTRESS_AM.some((p) => am.includes(foldEthiopic(p)));
+  return DISTRESS_AM.test(am);
 }
 
 export type SafetyLlm = (prompt: string) => Promise<string>;
