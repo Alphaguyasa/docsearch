@@ -1,10 +1,10 @@
 # Scripture fetch report
 
-Generated 2026-11-14T07:13:56.112Z
+Generated 2027-01-01T12:46:13.101Z
 
 ## web — World English Bible with Deuterocanon
 
-#### `eng-web_usfm.zip` — 3249697 bytes
+#### `eng-web_usfm.zip` — 3249723 bytes
 (zip — contents listed by the parser session)
 
 ## confessions — The Confessions of Saint Augustine (tr. E. B. Pusey)
@@ -95,8 +95,8 @@ which is from above, it may take no pleasure in thinking of things of
 
 ## grace_abounding — Grace Abounding to the Chief of Sinners (John Bunyan, 1666)
 
-#### `pg654.txt` — 336361 bytes
-4962 non-empty lines. First 25:
+#### `pg654.txt` — 336454 bytes
+4963 non-empty lines. First 25:
 ```
 The Project Gutenberg eBook of Grace Abounding to the Chief of Sinners
 This eBook is for the use of anyone anywhere in the United States and
@@ -112,6 +112,7 @@ Illustrator: Harold Copping
 Release date: September 1, 1996 [eBook #654]
 Most recently updated: December 13, 2014
 Language: English
+Isbn (html): 979-8-238-00654-3
 Other information and formats: www.gutenberg.org/ebooks/654
 Credits: Transcribed from the 1905 The Religious Tract Society edition by David Price
 *** START OF THE PROJECT GUTENBERG EBOOK GRACE ABOUNDING TO THE CHIEF OF SINNERS ***
@@ -122,10 +123,10 @@ GRACE ABOUNDING TO THE CHIEF OF SINNERS
 IN A FAITHFUL ACCOUNT OF
 THE LIFE AND DEATH OF JOHN BUNYAN
 OR
-A BRIEF RELATION OF THE EXCEEDING
 ```
 Sample from the middle:
 ```
+to my unspeakable admiration: I will now (God willing), before I proceed
 any farther, give you in a word or two, what, as I conceive, was the
 cause of this temptation; and also after that, what advantage, at the
 last, it became unto my soul.
@@ -133,7 +134,6 @@ last, it became unto my soul.
 also I was deeply convinced all the time this trouble lay upon me.  The
 first was, for that I did not, when I was delivered from the temptation
 that went before, still pray to God to to keep me from the temptations
-that were to come; for though, as I can say in truth, my soul was much in
 ```
 
 ## enoch — The Book of Enoch (tr. R. H. Charles, 1917)

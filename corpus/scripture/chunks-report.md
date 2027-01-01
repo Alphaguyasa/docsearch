@@ -1,6 +1,6 @@
 # Scripture chunk report
 
-Generated 2026-11-14T07:16:00.783Z
+Generated 2027-01-01T12:46:59.103Z
 
 | Source | Docs | Chunks | Tokens | Mean | Max |
 |---|---|---|---|---|---|
@@ -24,10 +24,10 @@ Generated 2026-11-14T07:16:00.783Z
 | philoxenus | 1 | 567 | 252940 | 446 | 616 |
 | synaxarium | 1 | 1535 | 725810 | 473 | 625 |
 | takla_haymanot | 1 | 251 | 111134 | 443 | 629 |
-| web | 78 | 3218 | 1195269 | 371 | 610 |
+| web | 78 | 3218 | 1195271 | 371 | 610 |
 |  | skipped: FRT GLO ESG 4MA DAG | | | | |
 
-**Total:** 9615 chunks, 4153311 tokens ≈ 6.9 h of embedding at 10000 TPM.
+**Total:** 9615 chunks, 4153313 tokens ≈ 6.9 h of embedding at 10000 TPM.
 
 ## Figure passage check
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-14T07:13:56.112Z",
+  "generatedAt": "2027-01-01T12:46:13.101Z",
   "entries": [
     {
       "id": "adam_and_eve",
@@ -155,13 +155,13 @@
       "kind": "tradition",
       "format": "gutenberg-txt",
       "license": "Public domain (Project Gutenberg #654; Bunyan d. 1688, 1905 RTS text)",
-      "retrievedAt": "2026-10-20T03:45:47.985Z",
+      "retrievedAt": "2027-01-01T12:46:13.101Z",
       "files": [
         {
           "name": "pg654.txt",
           "url": "https://www.gutenberg.org/cache/epub/654/pg654.txt",
-          "sha256": "d8a435e82bc4b95b81a19cf3adb412c920098099f16fe920b6fa646d012d1dbb",
-          "bytes": 336361
+          "sha256": "f08f654b69eacffea923cdb5fb6a33fd48394d660e93b6a34e863498a4b0d909",
+          "bytes": 336454
         }
       ]
     },
@@ -354,13 +354,13 @@
       "kind": "scripture",
       "format": "usfm-zip",
       "license": "Public domain (eBible.org dedication; 'World English Bible' is a trademark — unaltered text only)",
-      "retrievedAt": "2026-11-14T07:13:56.112Z",
+      "retrievedAt": "2027-01-01T12:46:11.224Z",
       "files": [
         {
           "name": "eng-web_usfm.zip",
           "url": "https://ebible.org/Scriptures/eng-web_usfm.zip",
-          "sha256": "107c0c220a67b9e43baa18e849e19076d41b8e169a0c71d4b9fd2d77db94c152",
-          "bytes": 3249697
+          "sha256": "605690b7eb763809359ebcc0b0e78e839e5ab526a0c93d00475b24a87f13c624",
+          "bytes": 3249723
         }
       ]
     }
