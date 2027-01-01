@@ -13,7 +13,7 @@ import { PeopleFilter } from "../components/PeopleFilter";
 import { SymbolPlate } from "../components/SymbolPlate";
 import { figureText } from "../i18n/dict";
 import { getDict } from "../i18n/server";
-import { groupCounts, groupsFor, readablePeople, readerNote, storyRefs, tagLabel } from "../people";
+import { groupCounts, groupsFor, honouredIn, readablePeople, readerNote, storyRefs, tagLabel } from "../people";
 
 export const metadata = { title: "People — Not Alone" };
 
@@ -55,7 +55,7 @@ export default async function PeoplePage() {
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6">
           <RevealGroup as="ul" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {people.map((f, i) => {
-              const everywhere = f.traditions.length === 4;
+              const churches = honouredIn(f);
               const { fall, restoration } = storyRefs(f);
               const note = lang === "am" ? t.notes[f.id] : readerNote(f);
               const text = figureText(lang, f);
@@ -133,12 +133,10 @@ export default async function PeoplePage() {
                           </li>
                         ))}
                       </ul>
-                      {!everywhere && (
+                      {churches && (
                         <p className="mt-2 text-xs text-muted">
                           {tp.honoured(
-                            f.traditions
-                              .map((tr) => t.church.options[tr as keyof typeof t.church.options])
-                              .join(lang === "am" ? "፣ " : ", "),
+                            churches.map((c) => t.church.options[c]).join(lang === "am" ? "፣ " : ", "),
                           )}
                         </p>
                       )}

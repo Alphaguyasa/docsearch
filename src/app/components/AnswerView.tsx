@@ -47,7 +47,7 @@ export function AnswerView({ answer, sources, activeCitation, streaming, onCiteC
               type="button"
               disabled={!isKnown}
               onClick={() => onCiteClick(n)}
-              aria-label={isKnown ? `Passage ${n}` : undefined}
+              aria-label={isKnown ? t.story.passage(n) : undefined}
               title={isKnown ? t.story.passage(n) : undefined}
               className={`mx-px rounded px-1 font-sans text-[11px] font-semibold leading-none transition-colors ${
                 isKnown ? (active ? "bg-gold text-background" : "text-gold hover:bg-gold/15") : "text-muted"
