@@ -105,7 +105,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 className="flex shrink-0 items-center gap-2 font-caps text-[14px] font-semibold tracking-[0.1em] sm:text-[15px] sm:tracking-[0.12em]"
               >
                 <CandleMark className="h-6 w-6 text-gold" />
-                Not Alone
+                {/* On the narrowest phones the candle stands for the name: the Help button,
+                    last in the row, was cut off and the page scrolled sideways. */}
+                <span className="max-[359px]:sr-only">Not Alone</span>
               </Link>
               <Link href="/people" className="text-muted transition-colors hover:text-foreground">
                 {t.nav.people}
