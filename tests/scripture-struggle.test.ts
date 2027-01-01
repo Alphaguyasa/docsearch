@@ -83,6 +83,9 @@ test("foldEthiopic unifies homophone letters", () => {
   assert.equal(foldEthiopic("ሐዘን"), foldEthiopic("ሀዘን"));
   assert.equal(foldEthiopic("ዐይን"), foldEthiopic("አይን"));
   assert.equal(foldEthiopic("ፀሐይ"), foldEthiopic("ጸሀይ"));
+  // ሀ and ሃ (so also ሐ, ሓ, ኀ, ኃ) are one sound, and so are አ and ኣ.
+  assert.equal(foldEthiopic("ሃሜት"), foldEthiopic("ሐሜት"));
+  assert.equal(foldEthiopic("ኃጢአት"), foldEthiopic("ሀጢኣት"));
   assert.equal(foldEthiopic("plain text"), "plain text");
 });
 
@@ -168,7 +171,9 @@ test("addiction and gossip are recognised in English and Amharic", () => {
   assert.deepEqual(matchTags("ጫት መቃም ማቆም አልቻልኩም"), ["addiction"]);
   assert.deepEqual(matchTags("የመጠጥ ሱሰኛ ነኝ"), ["addiction"]);
   assert.deepEqual(matchTags("I gossip about my friends"), ["gossip"]);
-  assert.deepEqual(matchTags("ሐሜት ማቆም አልቻልኩም"), ["gossip"]);
+  for (const gossip of ["ሐሜት", "ሀሜት", "ሃሜት"]) {
+    assert.deepEqual(matchTags(`${gossip} ማቆም አልቻልኩም`), ["gossip"], gossip);
+  }
 });
 
 test("the name of Jesus never reads as addiction", () => {
