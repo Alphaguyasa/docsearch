@@ -32,3 +32,8 @@ test("inline queries need an id and a query", () => {
   assert.deepEqual(parseUpdate({ inline_query: { id: "q", query: "lying" } }).inline_query, { id: "q", query: "lying" });
   assert.equal(parseUpdate({ inline_query: { id: "q" } }).inline_query, undefined);
 });
+
+test("words under a photo or voice note are read: they may be a cry for help", () => {
+  const u = parseUpdate({ message: { chat: { id: 42, type: "private" }, photo: [{}], caption: "I want to die" } });
+  assert.equal(u.message?.caption, "I want to die");
+});

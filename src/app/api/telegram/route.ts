@@ -78,7 +78,8 @@ export async function POST(request: Request): Promise<Response> {
 
 async function handle(token: string, msg: NonNullable<Update["message"]>): Promise<void> {
   const chat_id = msg.chat.id;
-  const text = (msg.text ?? "").trim();
+  // Words sent under a photo or voice note are a message too, and may be a cry for help.
+  const text = (msg.text ?? msg.caption ?? "").trim();
   // Deep links (t.me/U_not_the_only_bot?start=journey_am) arrive as "/start journey_am".
   const deep = /^\/start (journey|daily)(?:_(en|am))?$/.exec(text);
   const walkLang = /^\/start walk_[a-z]+_(en|am)$/.exec(text)?.[1];
