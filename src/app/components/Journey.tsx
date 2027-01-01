@@ -8,6 +8,7 @@ import { FIGURES } from "@/lib/scripture/figures";
 import { JOURNEY, JOURNEY_KEY, journeyDay, journeyDone } from "../journey";
 import { readStored, useStored, writeStored } from "../stored";
 import { useT } from "../i18n/client";
+import { PAGES_CACHE } from "../offline-pages";
 import { figureText } from "../i18n/dict";
 import { ArrowRight } from "./Icons";
 
@@ -28,7 +29,7 @@ function useJourney() {
  */
 function saveForOffline(path: string) {
   try {
-    void caches?.open("pages-v2").then((c) => c.add(path)).catch(() => {});
+    void caches?.open(PAGES_CACHE).then((c) => c.add(path)).catch(() => {});
   } catch {
     /* no Cache API */
   }
