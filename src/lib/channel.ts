@@ -8,12 +8,13 @@ import credits from "../../public/art/credits.json";
 import { db } from "./db";
 import { FIGURES, type Figure } from "./scripture/figures";
 import { addisDay, addisHour, personOfTheDay } from "./scripture/today";
-import { isTransient } from "./transient";
+import { isRetryableStatus, isTransient } from "./transient";
 import { JOURNEY } from "../app/journey";
 import {
   CHANNEL,
   SITE_URL,
   TEXT,
+  TelegramError,
   channelCaption,
   journeyCaption,
   tg,
@@ -170,10 +171,8 @@ function isGone(err: unknown): boolean {
 
 /** A refusal that says nothing about this chat: Telegram is down, or asks for a pause. */
 function isPassing(err: unknown): boolean {
-  return (
-    err instanceof Error &&
-    (isTransient(err.message) || /Too Many Requests|Internal Server Error|Bad Gateway|failed: (429|5\d\d)$/i.test(err.message))
-  );
+  if (err instanceof TelegramError) return isRetryableStatus(err.status);
+  return err instanceof Error && isTransient(err.message);
 }
 
 /** People claimed at a time: few enough to finish well before the function is stopped. */
