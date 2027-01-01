@@ -18,7 +18,7 @@ import { exampleKey } from "@/lib/example-cache";
 import { feedbackSchema, recordFeedback } from "@/lib/feedback";
 import { BODY_LIMITS, readJsonCapped } from "@/lib/read-body";
 import { peopleFor } from "@/lib/scripture/people-for";
-import { crisisResources, crisisResponse, phraseCheck } from "@/lib/scripture/safety";
+import { checkWithoutServer, crisisResources, crisisResponse } from "@/lib/scripture/safety";
 import { DEFAULT_TRADITION, filterFor } from "@/lib/scripture/tradition-choice";
 import { safeEqual } from "@/lib/safe-equal";
 import { parseSearchStream } from "@/lib/search-stream";
@@ -120,7 +120,7 @@ async function handle(token: string, msg: NonNullable<Update["message"]>): Promi
   if (text.length > 1000) {
     // Too long for the search, whose safety gate will then never see it. Someone in
     // danger often writes a lot, and must not be told to say it in fewer words.
-    const kind = phraseCheck(text);
+    const kind = checkWithoutServer(text);
     return void (await send(kind ? crisisMessage(crisisResponse(kind, lang), lang) : t.tooLong));
   }
 
@@ -132,7 +132,7 @@ async function handle(token: string, msg: NonNullable<Update["message"]>): Promi
   // No story could be written: still send the people who carried this, or — if the
   // server never answered, so its safety gate never ran — check for crisis first.
   const fallback = async (lead: "busy" | "slow" | null, people = matchPeople(), checked = false) => {
-    const kind = checked ? undefined : phraseCheck(text);
+    const kind = checked ? undefined : checkWithoutServer(text);
     if (kind) return void (await send(crisisMessage(crisisResponse(kind, lang), lang)));
     const msg = fallbackMessage(people, lang, lead);
     await send(msg ?? (lead ? t[lead] : t.failed));

@@ -8,7 +8,7 @@ import { isSearchErrorCode, parseSearchStream, type CrisisPayload, type FigureSu
 import { peopleFor } from "@/lib/scripture/people-for";
 import { filterFor, savedChoice } from "@/lib/scripture/tradition-choice";
 import { useStored, writeStored } from "./stored";
-import { crisisResponse, phraseCheck } from "@/lib/scripture/safety";
+import { checkWithoutServer, crisisResponse, phraseCheck } from "@/lib/scripture/safety";
 import { textLang } from "@/lib/script-lang";
 
 import { AnswerView } from "./components/AnswerView";
@@ -69,11 +69,12 @@ export default function Home() {
   const busy = status === "loading" || status === "streaming";
 
   /**
-   * A failure before the server answered never passed its safety gate, so run
-   * the same phrase check here first: a person at risk gets help, not stories.
+   * A failure before the server answered never passed its safety gate, so check
+   * here first: a person at risk gets help, not stories. An error that carries a
+   * code ([screened]) came after the gate, which judged the unclear signs already.
    */
-  function failEarly(query: string, message: string, busyNow = false) {
-    const kind = phraseCheck(query);
+  function failEarly(query: string, message: string, { screened = false, busyNow = false } = {}) {
+    const kind = screened ? phraseCheck(query) : checkWithoutServer(query);
     if (kind) {
       setCrisis(crisisResponse(kind));
       setStatus("crisis");
@@ -126,7 +127,11 @@ export default function Home() {
       const body = await res.json().catch(() => null);
       // The server's own text is English; show the reader's language by code.
       const code: unknown = body?.code;
-      failEarly(query, isSearchErrorCode(code) ? t.story.errors[code] : t.story.errors.failed(res.status), res.status === 429);
+      const screened = isSearchErrorCode(code);
+      failEarly(query, screened ? t.story.errors[code] : t.story.errors.failed(res.status), {
+        screened,
+        busyNow: res.status === 429,
+      });
       return;
     }
 
