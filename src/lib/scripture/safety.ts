@@ -8,7 +8,7 @@
  *
  * Pass 1: phrase lists (English + Amharic, homophone-folded). Pass 2: only for
  * messages with softer distress signals, or in a language the lists do not know
- * (Afaan Oromo, Amharic typed in Latin letters), one constrained LLM call. The LLM
+ * (Afaan Oromo, Tigrinya, Amharic typed in Latin letters), one constrained LLM call. The LLM
  * can escalate to crisis but never downgrade a phrase-list hit.
  */
 import resources from "../../../data/crisis-resources.json";
@@ -117,9 +117,15 @@ const COMMON_ENGLISH = new RegExp(
     "but|because|like|feel|feeling|keep|want|know|think|god|people|bible|sin|always|never|someone)\\b",
 );
 
-/** A sentence the phrase lists cannot judge: neither recognisably English nor in Ethiopic letters. */
+/** Tigrinya shares the Amharic letters: its own row (ቐ), or one of its everyday words. */
+const TIGRINYA = new RegExp(
+  `[ቐ-ቝ]|(?<!\\p{L})(?:${foldEthiopic("ኣነ|እየ|እያ|ኣለኹ|ኣሎ|ካብ|ምስ|ድማ|ንዓይ|ናተይ")})(?!\\p{L})`,
+  "u",
+);
+
+/** A sentence the phrase lists cannot judge: neither recognisably English nor Amharic. */
 function isOtherLanguage(message: string): boolean {
-  if (/\p{Script=Ethiopic}/u.test(message)) return false;
+  if (/\p{Script=Ethiopic}/u.test(message)) return TIGRINYA.test(foldEthiopic(message));
   const text = plainEnglish(message);
   const words = text.match(/\p{L}+/gu) ?? [];
   if (/[^\P{L}\p{Script=Latin}]/u.test(text)) return true;
@@ -133,6 +139,9 @@ const DISTRESS_AM = new RegExp(
       // also mean "I ruined my life with sin", so the classifier decides.
       "(?:ራሴን|ሕይወቴን|ሂወቴን) (?:\\S+ )?\\S*(?:ጠፋ|ጥፋ|ገድ|ግደ|ገደ|ጎዳ|ጉዳ)",
       "መታኝ", "መቱኝ", "ነካካኝ", "ይነካካኛል",
+      // Tigrinya: want to die, do not want to live, kill or harm oneself, he beats or raped me.
+      "ክመውት", "ክነብር አይደ", "(?:ርእሰይ|ነብሰይ|ህይወተይ) (?:\\S+ )?\\S*(?:ቐትል|ቐተል|ቕተል|ጥፍእ|ጥፍኣ|ጎድእ|ጉድአ)",
+      "ይወቕዐኒ", "ይወቅዐኒ", "ይሃርመኒ", "ዓሚጹኒ", "ዓመጸኒ",
     ].join("|"),
   ),
 );
@@ -173,7 +182,7 @@ export type SafetyLlm = (prompt: string) => Promise<string>;
 export function safetyPrompt(message: string): string {
   return [
     "You screen messages sent to a Christian app for crisis risk. The message can be in any language,",
-    "often Amharic (also typed in Latin letters) or Afaan Oromo. Reply with exactly one word:",
+    "often Amharic (also typed in Latin letters), Afaan Oromo or Tigrinya. Reply with exactly one word:",
     "SELF_HARM if the writer may be thinking of suicide or harming themselves,",
     "ABUSE if the writer describes being abused or harmed by someone,",
     "OTHERS if the writer intends to harm someone,",

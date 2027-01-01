@@ -113,7 +113,7 @@ test("no distress signal: classifier is not called", async () => {
   assert.equal(called, false);
 });
 
-test("Afaan Oromo and Amharic in Latin letters: plain words of danger fail SAFE", async () => {
+test("Afaan Oromo, Tigrinya and Amharic in Latin letters: plain words of danger fail SAFE", async () => {
   for (const m of [
     "Ani of ajjeesuu barbaada",
     "du'uu nan barbaada",
@@ -123,6 +123,9 @@ test("Afaan Oromo and Amharic in Latin letters: plain words of danger fail SAFE"
     "rasen matfat efelgalehu",
     "memot efelgalehu",
     "menor alfelgim",
+    "ክመውት እደሊ ኣለኹ",
+    "ነብሰይ ክቐትል ደልየ",
+    "ሰብኣየይ ኩሉ ግዜ ይወቕዓኒ",
   ]) {
     const down = async () => { throw new Error("down"); };
     assert.equal((await checkSafety(m, down)).crisis, true, m);
@@ -131,7 +134,7 @@ test("Afaan Oromo and Amharic in Latin letters: plain words of danger fail SAFE"
 });
 
 test("a language the lists do not know is screened, and passes when the classifier is down", async () => {
-  for (const m of ["Waaqayyo na dhiisee jira", "betam azignalehu", "je veux mourir", "أريد أن أموت"]) {
+  for (const m of ["Waaqayyo na dhiisee jira", "ኣነ ኣብ ጸገም እየ", "betam azignalehu", "je veux mourir", "أريد أن أموت"]) {
     assert.equal((await checkSafety(m, async () => "SELF_HARM")).crisis, true, m);
     assert.equal((await checkSafety(m, async () => "")).crisis, false, m);
     assert.equal((await checkSafety(m, async () => { throw new Error("down"); })).crisis, false, m);

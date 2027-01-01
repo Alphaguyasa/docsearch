@@ -28,7 +28,7 @@ church books are under copyright.
 
 | Step | Code | Notes |
 |---|---|---|
-| 1. Safety gate | `src/lib/scripture/safety.ts` | Self-harm, abuse victims, harm to others (English + Amharic; other languages, such as Afaan Oromo, go to the classifier). Returns a crisis card, never a story. Fails safe. |
+| 1. Safety gate | `src/lib/scripture/safety.ts` | Self-harm, abuse victims, harm to others (English + Amharic; other languages, such as Afaan Oromo and Tigrinya, go to the classifier). Returns a crisis card, never a story. Fails safe. |
 | 2. Rate limit | `src/lib/scripture/rate-limit.ts` | Site-wide, in Postgres (`take_search_slot`). Default 3/min = Voyage free tier. Set `SEARCH_PER_MINUTE` after upgrading. |
 | 3. Struggle → tags | `src/lib/scripture/struggle.ts` | Synonym table (Ethiopic homophones folded), LLM fallback limited to 26 tags. |
 | 4. Figures first | `src/lib/scripture/retrieve-struggle.ts` | Fall/restoration passages of matching figures, then hybrid search fills the rest. Optional tradition filter. |
