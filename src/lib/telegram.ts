@@ -270,6 +270,16 @@ export function splitMessage(text: string, max = MAX_MESSAGE): string[] {
   return parts;
 }
 
+/** Telegram refused a call; `status` is its HTTP answer. */
+export class TelegramError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** Call a Telegram Bot API method. */
 export async function tg(token: string, method: string, body: Record<string, unknown>): Promise<unknown> {
   const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
@@ -278,7 +288,7 @@ export async function tg(token: string, method: string, body: Record<string, unk
     body: JSON.stringify(body),
   });
   const json = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
-  if (!json.ok) throw new Error(`Telegram ${method} failed: ${json.description ?? res.status}`);
+  if (!json.ok) throw new TelegramError(`Telegram ${method} failed: ${json.description ?? res.status}`, res.status);
   return json;
 }
 
