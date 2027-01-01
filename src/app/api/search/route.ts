@@ -45,6 +45,7 @@ import {
   loadSharedExample,
   saveSharedExample,
 } from "@/lib/example-cache";
+import { lineStream, ReaderGone } from "@/lib/line-stream";
 import { getLlm, lightModel } from "@/lib/llm";
 import { BODY_LIMITS, readJsonCapped } from "@/lib/read-body";
 import type { RetrievedChunk } from "@/lib/retrieve";
@@ -190,43 +191,35 @@ export async function POST(request: Request): Promise<Response> {
   const hints: FigureHint[] = figures.map(({ name, summary, note }) => ({ name, summary, note }));
 
   // 5. Stream NDJSON: sources first, then answer deltas, then done (or error).
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      // Kept only for example questions, and only if the answer completes.
-      const transcript: string[] = [];
-      const send = (l: string) => {
-        if (cacheKey) transcript.push(l);
-        controller.enqueue(encoder.encode(l));
-      };
-      try {
-        send(sourceLine(chunks, figures, tags));
+  const stream = lineStream(async (write) => {
+    // Kept only for example questions, and only if the answer completes.
+    const transcript: string[] = [];
+    const send = (l: string) => {
+      if (cacheKey) transcript.push(l);
+      write(l);
+    };
+    try {
+      send(sourceLine(chunks, figures, tags));
 
-        for await (const text of streamAnswer(question, chunks, hints)) {
-          send(line({ type: "delta", text }));
-        }
-
-        send(line({ type: "done" }));
-        if (cacheKey) {
-          const body = transcript.join("");
-          cacheExample(cacheKey, body);
-          // Awaited before the stream closes, so a serverless freeze cannot drop it.
-          await saveSharedExample(cacheKey, body);
-        }
-      } catch (err) {
-        void bump(["error"]);
-        console.error("search: generation failed:", errorMessage(err));
-        // The status is already committed (200); report the failure in-band as
-        // the terminal line instead of a "done".
-        controller.enqueue(
-          encoder.encode(
-            line({ type: "error", message: SEARCH_ERROR_MESSAGES.generation, code: "generation" }),
-          ),
-        );
-      } finally {
-        controller.close();
+      for await (const text of streamAnswer(question, chunks, hints)) {
+        send(line({ type: "delta", text }));
       }
-    },
+
+      send(line({ type: "done" }));
+      if (cacheKey) {
+        const body = transcript.join("");
+        cacheExample(cacheKey, body);
+        // Awaited before the stream closes, so a serverless freeze cannot drop it.
+        await saveSharedExample(cacheKey, body);
+      }
+    } catch (err) {
+      if (err instanceof ReaderGone) throw err;
+      void bump(["error"]);
+      console.error("search: generation failed:", errorMessage(err));
+      // The status is already committed (200); report the failure in-band as
+      // the terminal line instead of a "done".
+      write(line({ type: "error", message: SEARCH_ERROR_MESSAGES.generation, code: "generation" }));
+    }
   });
 
   return new Response(stream, {

@@ -8,6 +8,7 @@ import credits from "../../public/art/credits.json";
 import { db } from "./db";
 import { FIGURES, type Figure } from "./scripture/figures";
 import { addisDay, addisHour, personOfTheDay } from "./scripture/today";
+import { isTransient } from "./transient";
 import { JOURNEY } from "../app/journey";
 import {
   CHANNEL,
@@ -167,11 +168,24 @@ function isGone(err: unknown): boolean {
   return err instanceof Error && /blocked|deactivated|chat not found|403/i.test(err.message);
 }
 
+/** A refusal that says nothing about this chat: Telegram is down, or asks for a pause. */
+function isPassing(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    (isTransient(err.message) || /Too Many Requests|Internal Server Error|Bad Gateway|failed: (429|5\d\d)$/i.test(err.message))
+  );
+}
+
+/** People claimed at a time: few enough to finish well before the function is stopped. */
+const CLAIM = 10;
+
 /**
  * Sends today's story to everyone who asked for it with /daily, in batches
  * claimed from the database (so parallel callers never double-send), at about
- * 20 messages a second — under Telegram's limit. Stops before `budgetMs` so
- * the function never times out; whoever calls next picks up the rest.
+ * 20 messages a second — under Telegram's limit. Starts no batch after
+ * `budgetMs`, so the function never times out with people claimed and not
+ * served; whoever calls next picks up the rest. The same when Telegram itself is
+ * in trouble: those it refused are handed back for a later call.
  */
 export async function sendToSubscribers(now = new Date(), budgetMs = 40_000): Promise<{ sent: number; gone: number }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -180,25 +194,29 @@ export async function sendToSubscribers(now = new Date(), budgetMs = 40_000): Pr
   const day = addisDay(now);
   const f = await todaysFigure(now);
   const start = Date.now();
-  while (Date.now() - start < budgetMs) {
-    const { data, error } = await db.rpc("claim_daily_subscribers", { p_day: day, p_limit: 50 });
+  const unserved: number[] = [];
+  while (!unserved.length && Date.now() - start < budgetMs) {
+    const { data, error } = await db.rpc("claim_daily_subscribers", { p_day: day, p_limit: CLAIM });
     if (error || !data?.length) break;
     for (const s of data as { chat_id: number; lang: BotLang; journey_day: number | null; walk?: string | null }[]) {
       const lang = s.lang === "am" ? "am" : "en";
+      let served = false;
       try {
         if (s.walk && s.journey_day) {
           await sendWalkDay(token, s.chat_id, lang, s.walk, s.journey_day);
+          served = true;
           const next = s.journey_day < walkPeople(s.walk).length ? s.journey_day + 1 : null;
-          if (!next) await tg(token, "sendMessage", { chat_id: s.chat_id, text: TEXT[lang].walkDone });
           await db
             .from("bot_subscribers")
             .update({ journey_day: next, walk: next ? s.walk : null })
             .eq("chat_id", s.chat_id);
+          if (!next) await tg(token, "sendMessage", { chat_id: s.chat_id, text: TEXT[lang].walkDone });
         } else if (s.journey_day) {
           await sendJourneyDay(token, s.chat_id, lang, s.journey_day);
+          served = true;
           const next = s.journey_day < JOURNEY.length ? s.journey_day + 1 : null;
-          if (!next) await tg(token, "sendMessage", { chat_id: s.chat_id, text: TEXT[lang].journeyDone });
           await db.from("bot_subscribers").update({ journey_day: next }).eq("chat_id", s.chat_id);
+          if (!next) await tg(token, "sendMessage", { chat_id: s.chat_id, text: TEXT[lang].journeyDone });
         } else {
           await sendToday(token, s.chat_id, lang, now, f);
         }
@@ -207,10 +225,16 @@ export async function sendToSubscribers(now = new Date(), budgetMs = 40_000): Pr
         if (isGone(err)) {
           out.gone++;
           await unsubscribe(s.chat_id).catch(() => {});
-        } else console.error("daily subscriber:", err);
+        } else {
+          console.error("daily subscriber:", err);
+          if (!served && isPassing(err)) unserved.push(s.chat_id);
+        }
       }
       await new Promise((r) => setTimeout(r, 50));
     }
+  }
+  if (unserved.length) {
+    await db.from("bot_subscribers").update({ last_day: day - 1 }).in("chat_id", unserved).eq("last_day", day);
   }
   return out;
 }
