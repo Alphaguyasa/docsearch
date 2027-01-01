@@ -296,8 +296,17 @@ async function vectorSearch(
 // natural-language question matches nothing (no single chunk contains all its
 // words). Joining the words with OR lets partial matches survive; ts_rank still
 // ranks a chunk that hits more terms highest. "OR" is websearch's OR operator.
-function toOrQuery(query: string): string {
-  return query.trim().split(/\s+/).filter(Boolean).join(" OR ");
+//
+// Quotes and leading dashes are operators too, and people type both as plain
+// punctuation: `I said "I hate you"` became one exact phrase that no passage
+// contains, and "-angry" matched every passage WITHOUT that word.
+export function toOrQuery(query: string): string {
+  return query
+    .replace(/"/g, " ")
+    .split(/\s+/)
+    .map((word) => word.replace(/^-+/, ""))
+    .filter(Boolean)
+    .join(" OR ");
 }
 
 async function keywordSearch(

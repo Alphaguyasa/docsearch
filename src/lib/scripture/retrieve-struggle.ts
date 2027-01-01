@@ -55,22 +55,20 @@ export async function retrieveForStruggle(
   const limit = opts.limit ?? 10;
   const filter = opts.filterTraditions;
   const { tags, via } = await mapStruggle(message, opts.llm ?? defaultLlm);
-  const figures = rankFigures(tags, filter, opts.maxFigures ?? 3);
+  const ranked = rankFigures(tags, filter, opts.maxFigures ?? 3);
+
+  // The search does not depend on the figures, so it runs beside their lookups
+  // instead of after them. Twice the limit: enough to fill up after duplicates.
+  const search = retrieve(message, { limit: limit * 2, filterTraditions: filter });
+  search.catch(() => {}); // handled where it is awaited, in topUpWithSearch
 
   // Leave ~30% of the budget for search results; at least 2 chunks per figure.
-  const perFigure = Math.max(2, Math.floor((limit * 0.7) / Math.max(1, figures.length)));
-  const figureChunks: ChunkRow[] = [];
-  for (const f of figures) {
-    const rows: ChunkRow[] = [];
-    for (const p of orderedPassages(f)) {
-      if (rows.length >= perFigure) break;
-      rows.push(...(await passageChunks(p.ref, p.sourceId, filter, p.match)).slice(0, PER_PASSAGE));
-    }
-    figureChunks.push(...rows.slice(0, perFigure));
-  }
+  const perFigure = Math.max(2, Math.floor((limit * 0.7) / Math.max(1, ranked.length)));
+  const found = await figurePassages(ranked, perFigure, (p) => passageChunks(p.ref, p.sourceId, filter, p.match));
+  const figures = found.figures;
 
   const seen = new Set<string>();
-  const fromFigures = figureChunks.filter((r) => !seen.has(r.id) && seen.add(r.id));
+  const fromFigures = found.rows.filter((r) => !seen.has(r.id) && seen.add(r.id));
   const meta = await documentMeta(fromFigures.map((r) => r.document_id));
   const results: RetrievedChunk[] = fromFigures.map((r, i) => ({
     id: r.id,
@@ -86,15 +84,50 @@ export async function retrieveForStruggle(
     fusedScore: 1 - i / 1000, // figure passages rank above search results
   }));
 
-  const topped = await topUpWithSearch(results, limit, () =>
-    retrieve(message, { limit: limit + results.length, filterTraditions: filter }),
-  );
+  const topped = await topUpWithSearch(results, limit, () => search);
 
   return {
     tags,
     via,
     figures: figures.map(({ id, name, summary, note, kind }) => ({ id, name, summary, note, kind })),
-    ...topped,
+    results: topped.results,
+    degraded: topped.degraded || found.failed,
+  };
+}
+
+/**
+ * Up to `perFigure` chunks for each figure: figures side by side, each one's
+ * passages in reading order until it has enough.
+ *
+ * One failed lookup costs that passage, not the whole answer. A figure left
+ * with nothing because of a failure is dropped: its story must not be told
+ * without its text.
+ */
+export async function figurePassages<R>(
+  figures: Figure[],
+  perFigure: number,
+  lookup: (passage: Figure["passages"][number]) => Promise<R[]>,
+): Promise<{ figures: Figure[]; rows: R[]; failed: boolean }> {
+  const found = await Promise.all(
+    figures.map(async (figure) => {
+      const rows: R[] = [];
+      let failed = false;
+      for (const p of orderedPassages(figure)) {
+        if (rows.length >= perFigure) break;
+        try {
+          rows.push(...(await lookup(p)).slice(0, PER_PASSAGE));
+        } catch (err) {
+          failed = true;
+          console.error(`struggle retrieval: ${figure.id} without one passage:`, err);
+        }
+      }
+      return { figure, rows: rows.slice(0, perFigure), failed };
+    }),
+  );
+  return {
+    figures: found.filter((f) => f.rows.length > 0 || !f.failed).map((f) => f.figure),
+    rows: found.flatMap((f) => f.rows),
+    failed: found.some((f) => f.failed),
   };
 }
 
