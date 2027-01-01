@@ -1,12 +1,8 @@
-outcome=success at 2027-01-01T12:53:48Z run=https://github.com/Alphaguyasa/docsearch/actions/runs/53140554940
+outcome=success at 2027-01-01T14:51:56Z run=https://github.com/Alphaguyasa/docsearch/actions/runs/53154470954
 
 > docsearch@0.1.0 scripture:ingest
 > tsx scripts/ingest-scripture.ts --max-minutes 320
 
 built 9615 chunks across 98 documents
-done 9510, to embed 105, stale 0, retag 0
-  [embed] 429 (attempt 1/6) — waiting 21s, 9 chunk(s) / 2976 tokens
-  9574/9615 embedded (3.0 min)
-  [embed] 429 (attempt 1/6) — waiting 20s, 6 chunk(s) / 2773 tokens
-  9615/9615 embedded (5.7 min)
+done 9615, to embed 0, stale 0, retag 0
 finished: 9615/9615
