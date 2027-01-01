@@ -70,10 +70,11 @@ export default function Home() {
 
   /**
    * A failure before the server answered never passed its safety gate, so check
-   * here first: a person at risk gets help, not stories.
+   * here first: a person at risk gets help, not stories. An error that carries a
+   * code ([screened]) came after the gate, which judged the unclear signs already.
    */
-  function failEarly(query: string, message: string, busyNow = false) {
-    const kind = checkWithoutServer(query);
+  function failEarly(query: string, message: string, { screened = false, busyNow = false } = {}) {
+    const kind = screened ? phraseCheck(query) : checkWithoutServer(query);
     if (kind) {
       setCrisis(crisisResponse(kind));
       setStatus("crisis");
@@ -126,7 +127,11 @@ export default function Home() {
       const body = await res.json().catch(() => null);
       // The server's own text is English; show the reader's language by code.
       const code: unknown = body?.code;
-      failEarly(query, isSearchErrorCode(code) ? t.story.errors[code] : t.story.errors.failed(res.status), res.status === 429);
+      const screened = isSearchErrorCode(code);
+      failEarly(query, screened ? t.story.errors[code] : t.story.errors.failed(res.status), {
+        screened,
+        busyNow: res.status === 429,
+      });
       return;
     }
 
