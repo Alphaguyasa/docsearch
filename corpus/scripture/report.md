@@ -1,6 +1,6 @@
 # Scripture fetch report
 
-Generated 2027-01-01T12:46:13.101Z
+Generated 2027-01-01T15:44:52.866Z
 
 ## web — World English Bible with Deuterocanon
 
@@ -52,8 +52,8 @@ is a more clear foreshower of the Gospel and of the calling of the
 
 ## imitation — The Imitation of Christ (Thomas à Kempis, tr. William Benham)
 
-#### `pg1653.txt` — 374959 bytes
-5786 non-empty lines. First 25:
+#### `pg1653.txt` — 375052 bytes
+5787 non-empty lines. First 25:
 ```
 The Project Gutenberg eBook of The Imitation of Christ
 This eBook is for the use of anyone anywhere in the United States and
@@ -69,6 +69,7 @@ Translator: William Benham
 Release date: February 1, 1999 [eBook #1653]
 Most recently updated: October 29, 2026
 Language: English
+Isbn (html): 979-8-238-01653-5
 Other information and formats: www.gutenberg.org/ebooks/1653
 *** START OF THE PROJECT GUTENBERG EBOOK THE IMITATION OF CHRIST ***
 The Imitation of Christ
@@ -79,10 +80,10 @@ INTRODUCTORY NOTE
 THE IMITATION OF CHRIST
 THE FIRST BOOK ADMONITIONS PROFITABLE FOR THE SPIRITUAL LIFE
 CHAPTER I Of the imitation of Christ, and of contempt of the world and all its vanities
-CHAPTER II Of thinking humbly of oneself
 ```
 Sample from the middle:
 ```
+be a great calm.
 9. Oh send forth Thy light and Thy truth,(4) that they may shine upon
 the earth; for I am but earth without form and void until Thou give me
 light. Pour forth Thy grace from above; water my heart with the dew of
@@ -90,7 +91,6 @@ heaven; give the waters of devotion to water the face of the earth, and
 cause it to bring forth good and perfect fruit. Lift up my mind which
 is oppressed with the weight of sins, and raise my whole desire to
 heavenly things; that having tasted the sweetness of the happiness
-which is from above, it may take no pleasure in thinking of things of
 ```
 
 ## grace_abounding — Grace Abounding to the Chief of Sinners (John Bunyan, 1666)

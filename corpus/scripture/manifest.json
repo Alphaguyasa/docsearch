@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2027-01-01T12:46:13.101Z",
+  "generatedAt": "2027-01-01T15:44:52.866Z",
   "entries": [
     {
       "id": "adam_and_eve",
@@ -171,13 +171,13 @@
       "kind": "tradition",
       "format": "gutenberg-txt",
       "license": "Public domain (Project Gutenberg #1653; Benham d. 1910)",
-      "retrievedAt": "2026-11-08T13:04:14.563Z",
+      "retrievedAt": "2027-01-01T15:44:52.866Z",
       "files": [
         {
           "name": "pg1653.txt",
           "url": "https://www.gutenberg.org/cache/epub/1653/pg1653.txt",
-          "sha256": "7e9f72139575c267b0e65dd1c9665cc8541a289538fda4cff370dedd0cc83a74",
-          "bytes": 374959
+          "sha256": "6ef73ef7d960395dfde98854e1f938fab7f8f7a467ec6472bd92568017304a53",
+          "bytes": 375052
         }
       ]
     },
