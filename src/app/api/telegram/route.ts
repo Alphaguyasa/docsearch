@@ -26,6 +26,7 @@ import { parseUpdate, type Update } from "@/lib/telegram-update";
 import {
   SITE_URL,
   TEXT,
+  TelegramError,
   collectStream,
   crisisMessage,
   detectLang,
@@ -65,7 +66,7 @@ export async function POST(request: Request): Promise<Response> {
   const update = parseUpdate(body.ok ? body.value : null);
   const msg = update.message;
   if (msg && msg.chat.type === "private") {
-    after(() => handle(token, msg).catch((err) => console.error("telegram:", err)));
+    after(() => handle(token, msg).catch((err) => apologise(token, msg, err)));
   }
   // Backup for the morning channel post, in case the cron didn't fire.
   after(() => ensureDailyStory().catch(() => {}));
@@ -76,14 +77,35 @@ export async function POST(request: Request): Promise<Response> {
   return new Response("ok");
 }
 
+/**
+ * With the database away, /daily, /journey, a walk and /stop ended without a word, and
+ * nobody can tell silence from "done". When Telegram itself refused, more of it is no help.
+ */
+async function apologise(token: string, msg: NonNullable<Update["message"]>, err: unknown): Promise<void> {
+  console.error("telegram:", err);
+  if (err instanceof TelegramError) return;
+  const lang = botLang(msg);
+  await sendHtml(token, msg.chat.id, TEXT[lang].failed).catch((e) => console.error("telegram:", e));
+}
+
+/** Deep links (t.me/U_not_the_only_bot?start=journey_am) arrive as "/start journey_am". */
+const DEEP_LINK = /^\/start (journey|daily)(?:_(en|am))?$/;
+
+/** Words sent under a photo or voice note are a message too, and may be a cry for help. */
+const wordsOf = (msg: NonNullable<Update["message"]>) => (msg.text ?? msg.caption ?? "").trim();
+
+function botLang(msg: NonNullable<Update["message"]>): BotLang {
+  const text = wordsOf(msg);
+  const walkLang = /^\/start walk_[a-z]+_(en|am)$/.exec(text)?.[1];
+  const linked = (DEEP_LINK.exec(text)?.[2] ?? walkLang) as BotLang | undefined;
+  return linked ?? detectLang(text, msg.from?.language_code);
+}
+
 async function handle(token: string, msg: NonNullable<Update["message"]>): Promise<void> {
   const chat_id = msg.chat.id;
-  // Words sent under a photo or voice note are a message too, and may be a cry for help.
-  const text = (msg.text ?? msg.caption ?? "").trim();
-  // Deep links (t.me/U_not_the_only_bot?start=journey_am) arrive as "/start journey_am".
-  const deep = /^\/start (journey|daily)(?:_(en|am))?$/.exec(text);
-  const walkLang = /^\/start walk_[a-z]+_(en|am)$/.exec(text)?.[1];
-  const lang: BotLang = ((deep?.[2] ?? walkLang) as BotLang | undefined) ?? detectLang(text, msg.from?.language_code);
+  const text = wordsOf(msg);
+  const deep = DEEP_LINK.exec(text);
+  const lang = botLang(msg);
   const t = TEXT[lang];
   const send = (html: string) => sendHtml(token, chat_id, html);
 

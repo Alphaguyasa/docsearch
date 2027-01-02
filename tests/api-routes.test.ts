@@ -233,3 +233,27 @@ test("telegram: a long message is checked for crisis before it is called too lon
   await say(long);
   assert.match(sent.at(-1)!, /fewer words/);
 });
+
+test("telegram: with the database away, a command is answered and not met with silence", async (t) => {
+  t.after(() => delete process.env.TELEGRAM_BOT_TOKEN);
+  process.env.TELEGRAM_BOT_TOKEN = TOKEN;
+  const sent: string[] = [];
+  mock.method(globalThis, "fetch", async (input: unknown, init?: RequestInit) => {
+    if (!String(input).startsWith("https://api.telegram.org/")) throw new TypeError("fetch failed");
+    sent.push(JSON.parse(String(init?.body ?? "{}")).text);
+    return Response.json({ ok: true, result: {} });
+  });
+  for (const [text, answer] of [
+    ["/daily", /Something went wrong/],
+    ["/stop", /Something went wrong/],
+    ["/start journey_am", /ችግር ተፈጠረ/],
+  ] as const) {
+    sent.length = 0;
+    const { tasks } = await inRequest(() =>
+      telegram(hookReq({ message: { chat: { id: 7100, type: "private" }, text } })),
+    );
+    await tasks[0]();
+    assert.equal(sent.length, 1, text);
+    assert.match(sent[0], answer);
+  }
+});
