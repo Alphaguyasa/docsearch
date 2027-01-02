@@ -17,6 +17,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 import { config } from "./env";
+import { Patience } from "./patience";
 import { backoffMs, isRetryableStatus } from "./transient";
 
 export type LlmRole = "system" | "user" | "assistant";
@@ -219,6 +220,8 @@ function toGeminiPayload(messages: LlmMessage[]): {
 // no system_instruction — see geminiBody — should one be added back.)
 const GEMINI_FALLBACKS = ["gemini-flash-lite-latest"];
 const GEMINI_ATTEMPTS = 3;
+/** How long a model may take to start answering before the next one is asked. */
+const GEMINI_START_MS = 30_000;
 
 /**
  * The model for short classification calls (safety, struggle tags):
@@ -260,7 +263,7 @@ function geminiBody(model: string, req: GeminiRequest): unknown {
  * - a used-up daily free quota is not retried (it will not clear today) —
  *   the next model in the chain is tried instead, as is an overloaded model
  *   that stays overloaded, a model this key cannot use (404), or a request
- *   one model rejects (400).
+ *   one model rejects (400), or one that does not start to answer in time.
  * Retrying is safe for streaming too: nothing has been read from the body.
  * A bad key (401/403) throws at once; anything else throws once every model
  * in the chain has failed.
@@ -270,21 +273,38 @@ async function geminiPost(
   model: string,
   req: GeminiRequest,
 ): Promise<Response> {
-  const post = (m: string) =>
-    // The key goes in a header, not the query string, where proxies and
-    // request logs would record it.
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:${method}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": config.GEMINI_API_KEY ?? "" },
-      body: JSON.stringify(geminiBody(m, req)),
-    });
+  let last = "";
+  // Null when the model could not be reached or did not start to answer. The limit
+  // covers the start only: a story may take longer than that to tell.
+  const post = async (m: string): Promise<Response | null> => {
+    const patience = new Patience();
+    patience.wait(GEMINI_START_MS);
+    try {
+      // The key goes in a header, not the query string, where proxies and
+      // request logs would record it.
+      return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:${method}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": config.GEMINI_API_KEY ?? "" },
+        body: JSON.stringify(geminiBody(m, req)),
+        signal: patience.signal,
+      });
+    } catch (err) {
+      last = `Gemini request failed (${m}): ${patience.signal.aborted ? "no answer in time" : (err as Error).message}`;
+      return null;
+    } finally {
+      patience.end();
+    }
+  };
 
   const chain = [model, ...GEMINI_FALLBACKS.filter((m) => m !== model)];
-  let last = "";
   const tried: string[] = [];
   for (const m of chain) {
     let res = await post(m);
     for (let attempt = 0; ; attempt++) {
+      if (!res) {
+        tried.push(`${m} unreachable`);
+        break; // next model
+      }
       if (res.ok && res.body) return res;
       const text = await res.text().catch(() => "");
       last = `Gemini request failed (${m}): ${res.status} ${res.statusText}` + (text ? ` — ${text.slice(0, 300)}` : "");
@@ -300,7 +320,8 @@ async function geminiPost(
         tried.push(`${m} ${res.status}`);
         break; // next model
       }
-      await new Promise((r) => setTimeout(r, backoffMs(attempt, res.headers.get("retry-after"))));
+      const waitMs = backoffMs(attempt, res.headers.get("retry-after"));
+      await new Promise((r) => setTimeout(r, waitMs));
       res = await post(m);
     }
   }

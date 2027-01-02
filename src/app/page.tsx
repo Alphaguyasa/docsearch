@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import { TRADITION_KEY, TRADITION_OPTIONS, type TraditionChoice } from "@/app/traditions";
 import type { UiSource } from "@/app/types";
+import { ANSWER_WAIT_MS, DISTRESS_WAIT_MS, Patience } from "@/lib/patience";
 import { isSearchErrorCode, parseSearchStream, type CrisisPayload, type FigureSummary } from "@/lib/search-stream";
 import { peopleFor } from "@/lib/scripture/people-for";
 import { filterFor, savedChoice } from "@/lib/scripture/tradition-choice";
@@ -108,23 +109,43 @@ export default function Home() {
     setError(null);
     setBusyServer(false);
     setActiveCitation(null);
-    // Bring the reader down to where the story will appear. Not when help is coming instead:
-    // that shows up here, in place of the box.
-    if (!phraseCheck(query)) requestAnimationFrame(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
 
-    let res: Response;
-    try {
-      res = await fetch("/api/search", {
+    const patience = new Patience();
+    const ask = () =>
+      fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: query, tradition }),
+        signal: patience.signal,
       });
+
+    // The server answers these words with the help card, always, and this page has both the
+    // words and the card. On a connection that hangs the numbers to call came after minutes,
+    // or never. The server still gets the message, for its count, and nobody waits for it.
+    const clear = phraseCheck(query);
+    if (clear) {
+      setCrisis(crisisResponse(clear));
+      setStatus("crisis");
+      ask().catch(() => {});
+      return;
+    }
+
+    // Bring the reader down to where the story will appear.
+    requestAnimationFrame(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+
+    let res: Response;
+    patience.wait(checkWithoutServer(query) ? DISTRESS_WAIT_MS : ANSWER_WAIT_MS);
+    try {
+      res = await ask();
     } catch {
+      patience.end();
       failEarly(query, t.story.errors.offline);
       return;
     }
+    patience.wait(ANSWER_WAIT_MS);
     if (!res.ok || !res.body) {
       const body = await res.json().catch(() => null);
+      patience.end();
       // The server's own text is English; show the reader's language by code.
       const code: unknown = body?.code;
       const screened = isSearchErrorCode(code);
@@ -137,6 +158,7 @@ export default function Home() {
 
     try {
       for await (const msg of parseSearchStream(res.body)) {
+        patience.wait(ANSWER_WAIT_MS);
         if (msg.type === "crisis") {
           setCrisis(msg.crisis);
           setStatus("crisis");
@@ -157,6 +179,8 @@ export default function Home() {
     } catch {
       setError(t.story.errors.stopped);
       setStatus("error");
+    } finally {
+      patience.end();
     }
   }
 
