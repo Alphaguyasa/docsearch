@@ -78,3 +78,23 @@ test("help for a person in danger is never replaced by an error", async () => {
   assert.deepEqual(await types(crisis), ["crisis"]);
   assert.deepEqual(await types(crisis, '{"type":"do'), ["crisis"]);
 });
+
+test("a connection that breaks behind the last line takes nothing away", async () => {
+  const enc = new TextEncoder();
+  const breaksAfter = (...parts: string[]) => {
+    const left = [...parts];
+    return new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const next = left.shift();
+        if (next) controller.enqueue(enc.encode(next));
+        else controller.error(new Error("connection lost"));
+      },
+    });
+  };
+  const crisis = '{"type":"crisis","crisis":{"kind":"self_harm","message":"","steps":[],"resources":[]}}\n';
+  const all = async (stream: ReadableStream<Uint8Array>) => (await collect(stream)).map((m) => m.type);
+
+  assert.deepEqual(await all(breaksAfter(crisis)), ["crisis"]);
+  assert.deepEqual(await all(breaksAfter(SOURCES, DELTA, '{"type":"done"}\n')), ["sources", "delta", "done"]);
+  await assert.rejects(all(breaksAfter(SOURCES, DELTA)), /connection lost/);
+});
