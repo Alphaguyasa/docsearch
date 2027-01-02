@@ -80,6 +80,14 @@ export function StruggleInput({ value, onChange, onSubmit, disabled, tradition, 
   const whisper = useWhisper(!focused && value.length === 0, WHISPERS);
   const ready = value.trim().length > 0 && !disabled;
 
+  // On a slow connection people write before the page's script has arrived. React starts
+  // from an empty box, and the first thing it drew again wiped what they had written.
+  const takeOver = useRef(onChange);
+  useEffect(() => {
+    const typed = box.current?.value;
+    if (typed) takeOver.current(typed);
+  }, []);
+
   // Grow with the words; shrink back when cleared (e.g. after picking an example).
   useEffect(() => {
     const t = box.current;
@@ -127,12 +135,14 @@ export function StruggleInput({ value, onChange, onSubmit, disabled, tradition, 
               maxLength={MAX}
               rows={3}
               aria-describedby="struggle-privacy"
-              className="block min-h-[7.5rem] w-full resize-none bg-transparent focus-visible:outline-none px-5 pb-2 pt-5 font-serif text-[19px] leading-8 text-foreground caret-[#e8b560] outline-none disabled:opacity-60 sm:px-6 sm:text-[20px]"
+              // Never seen: lets the stylesheet know the box is empty before the script does.
+              placeholder=" "
+              className="peer block min-h-[7.5rem] w-full resize-none bg-transparent focus-visible:outline-none px-5 pb-2 pt-5 font-serif text-[19px] leading-8 text-foreground caret-[#e8b560] outline-none disabled:opacity-60 sm:px-6 sm:text-[20px]"
             />
             {value.length === 0 && (
               <span
                 aria-hidden
-                className="pointer-events-none absolute left-5 right-5 top-5 font-serif text-[19px] italic leading-8 text-muted/70 sm:left-6 sm:text-[20px]"
+                className="pointer-events-none absolute left-5 right-5 top-5 peer-not-placeholder-shown:hidden font-serif text-[19px] italic leading-8 text-muted/70 sm:left-6 sm:text-[20px]"
               >
                 {focused ? WHISPERS[0] : whisper}
                 {!focused && <span className="composer-caret" />}
