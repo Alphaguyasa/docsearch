@@ -80,8 +80,11 @@ export type SearchStreamMessage =
  *
  * A stream that stops without its last line (the server's time limit, a lost
  * connection) ends in an `error` here. Otherwise the page would wait for the
- * rest forever, and the bot would send half a story as a whole one. A crisis
- * message is complete on its own: nothing after it may take it off the screen.
+ * rest forever, and the bot would send half a story as a whole one.
+ *
+ * Nothing is read after the last line. A crisis message is complete on its own, and
+ * a connection that hangs or breaks behind it, or behind a finished story, used to
+ * count as a failure: the error took the help card, or the story, off the screen.
  */
 export async function* parseSearchStream(
   body: ReadableStream<Uint8Array>,
@@ -89,12 +92,8 @@ export async function* parseSearchStream(
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let complete = false;
-  const read = (line: string): SearchStreamMessage => {
-    const message = JSON.parse(line) as SearchStreamMessage;
-    if (message.type !== "sources" && message.type !== "delta") complete = true;
-    return message;
-  };
+  const read = (line: string) => JSON.parse(line) as SearchStreamMessage;
+  const isLast = (message: SearchStreamMessage) => message.type !== "sources" && message.type !== "delta";
 
   while (true) {
     const { value, done } = await reader.read();
@@ -106,7 +105,10 @@ export async function* parseSearchStream(
     while ((nl = buffer.indexOf("\n")) !== -1) {
       const line = buffer.slice(0, nl).trim();
       buffer = buffer.slice(nl + 1);
-      if (line) yield read(line);
+      if (!line) continue;
+      const message = read(line);
+      yield message;
+      if (isLast(message)) return;
     }
   }
 
@@ -120,5 +122,5 @@ export async function* parseSearchStream(
     // Cut off in the middle of a line; what it said cannot be known.
   }
   if (last) yield last;
-  if (!complete) yield { type: "error", message: SEARCH_ERROR_MESSAGES.generation, code: "generation" };
+  if (!last || !isLast(last)) yield { type: "error", message: SEARCH_ERROR_MESSAGES.generation, code: "generation" };
 }
