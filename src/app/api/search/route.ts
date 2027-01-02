@@ -47,6 +47,7 @@ import {
 } from "@/lib/example-cache";
 import { lineStream, ReaderGone } from "@/lib/line-stream";
 import { getLlm, lightModel } from "@/lib/llm";
+import { SCREEN_WAIT_MS, within } from "@/lib/patience";
 import { BODY_LIMITS, readJsonCapped } from "@/lib/read-body";
 import type { RetrievedChunk } from "@/lib/retrieve";
 import { retrieveForStruggle } from "@/lib/scripture/retrieve-struggle";
@@ -135,8 +136,10 @@ export async function POST(request: Request): Promise<Response> {
   const count = (e: Omit<Parameters<typeof searchCounts>[0], "question" | "via">) =>
     after(() => bump(searchCounts({ question, via, ...e })));
   // Classification runs on the light model, saving the main one's quota for answers.
+  // In good time or not at all: both callers know what to do without an answer, and a
+  // person in distress must not wait for help behind a model that hangs.
   const classify = async (prompt: string) =>
-    (await getLlm().complete([{ role: "user", content: prompt }], 20, lightModel())).text;
+    (await within(SCREEN_WAIT_MS, getLlm().complete([{ role: "user", content: prompt }], 20, lightModel()))).text;
 
   // 2. Safety gate FIRST: a person at risk, or describing harm done to them,
   //    gets help and resources — never a story about a sinner.

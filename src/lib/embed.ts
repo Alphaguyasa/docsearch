@@ -135,12 +135,12 @@ async function embed(texts: string[], inputType: InputType): Promise<number[][]>
 }
 
 /** How long a live query may wait on Voyage: ingestion waits minutes, a reader must not. */
-const QUERY_PATIENCE = { maxRetries: 1, maxWaitMs: 5_000 };
+const QUERY_PATIENCE = { maxRetries: 1, maxWaitMs: 5_000, answerMs: 10_000 };
 
 async function embedBatch(
   input: string[],
   inputType: InputType,
-  patience: { maxRetries: number; maxWaitMs: number } = { maxRetries: MAX_RETRIES, maxWaitMs: Infinity },
+  patience: { maxRetries: number; maxWaitMs: number; answerMs?: number } = { maxRetries: MAX_RETRIES, maxWaitMs: Infinity },
 ): Promise<{ vectors: number[][]; usage: EmbedUsage }> {
   const batchTokens = input.reduce((sum, text) => sum + countTokens(text), 0);
 
@@ -164,6 +164,7 @@ async function embedBatch(
           input_type: inputType,
           output_dimension: EXPECTED_DIM,
         }),
+        signal: patience.answerMs ? AbortSignal.timeout(patience.answerMs) : undefined,
       });
     } catch (err) {
       const waitMs = backoffMs(attempt);
