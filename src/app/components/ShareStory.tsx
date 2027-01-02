@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { useT } from "../i18n/client";
 
+const PICTURE_WAIT_MS = 10_000;
+
 /** The reader closed the share sheet; every other failure deserves a fallback. */
 const dismissed = (err: unknown) => err instanceof DOMException && err.name === "AbortError";
 
@@ -44,7 +46,9 @@ export function ShareStory({ url, name, imageUrl }: { url: string; name: string;
     e.preventDefault();
     let href = imageUrl;
     try {
-      const blob = await (await fetch(imageUrl)).blob();
+      // Given up in time: on a connection that hangs the tap did nothing at all, while
+      // the browser's own download below at least shows that it is trying.
+      const blob = await (await fetch(imageUrl, { signal: AbortSignal.timeout(PICTURE_WAIT_MS) })).blob();
       const file = new File([blob], `${name}.png`, { type: "image/png" });
       href = URL.createObjectURL(file);
       if (navigator.canShare({ files: [file] })) {
